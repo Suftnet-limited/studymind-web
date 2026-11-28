@@ -49,6 +49,12 @@ export const studyMindModulesService = {
   },
   documents: async (id: string) =>
     responseData<CanonicalDocument[]>(await fetch(`${modulePath(id)}/documents`, { cache: 'no-store' }), 'Unable to load materials'),
+  deleteDocument: async (moduleId: string, documentId: string): Promise<void> => {
+    const res = await fetch(`${modulePath(moduleId)}/documents/${encodeURIComponent(documentId)}`, { method: 'DELETE' });
+    if (res.status === 204) return;
+    const body = await res.json().catch(() => ({}));
+    throw new ApiError((body as { error?: string }).error || 'Unable to delete document', res.status);
+  },
 
   /**
    * Upload a document directly from the browser to the AI backend, bypassing
