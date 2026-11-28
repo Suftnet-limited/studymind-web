@@ -67,6 +67,7 @@ export default function CanonicalModulePage() {
   const [leaveConfirm, setLeaveConfirm] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deletingDocId, setDeletingDocId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState('');
 
   const leave = useMutation({
     mutationFn: () => studyMindModulesService.leave(id),
@@ -98,8 +99,9 @@ export default function CanonicalModulePage() {
 
   const deleteDoc = useMutation({
     mutationFn: (docId: string) => studyMindModulesService.deleteDocument(id, docId),
+    onMutate: () => setDeleteError(''),
     onSuccess: async () => { setDeletingDocId(null); await cache.invalidateQueries({ queryKey: ['canonical', 'documents', id] }); },
-    onError: () => setDeletingDocId(null),
+    onError: (err) => { setDeletingDocId(null); setDeleteError(message(err)); },
   });
 
   const canUploadClass = !!overview.data && !!moduleQuery.data && overview.data.user.id === moduleQuery.data.owner_id && roleCapabilities(overview.data.user.role).canUploadClass;
@@ -130,6 +132,7 @@ export default function CanonicalModulePage() {
       {documents.isLoading && <LoadingBlock label="Loading materials…" rows={2} />}
       {documents.isError && <ErrorBox message={message(documents.error)} onRetry={() => documents.refetch()} />}
       {documents.data?.length === 0 && <EmptyState title="No materials yet">Upload a document to start building this module.</EmptyState>}
+      {deleteError && <p role="alert" data-testid="delete-error" className="mb-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">Couldn't delete the document: {deleteError}</p>}
       <ul className="space-y-3">
         {documents.data?.map(d => <li key={d.id} className="flex flex-col-reverse gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-1 items-center gap-3">
