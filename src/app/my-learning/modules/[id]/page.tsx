@@ -41,7 +41,7 @@ function indexFailMessage(filename?: string): { short: string; detail: string } 
   if (ext === 'txt')
     return {
       short: 'Plain text file could not be indexed',
-      detail: 'Try saving the file as a Word document (.docx) or Markdown (.md) file and uploading again. If you copied the content from another source, paste it directly into a Word document and save it as .docx.',
+      detail: 'Save it as a Word document (.docx) or Markdown (.md) and upload again.',
     };
   return {
     short: 'Could not index this file',
@@ -149,7 +149,7 @@ export default function CanonicalModulePage() {
         {fileError && <ErrorBox message={fileError} />}
         {upload.isError && <ErrorBox message={message(upload.error)} />}
         {upload.isSuccess && (documentStatus(upload.data) === 'failed'
-          ? <IndexFailNote filename={upload.data?.filename ?? file?.name} alert />
+          ? <p role="alert" className="text-sm text-red-700">Indexing failed — see the file details above.</p>
           : documentStatus(upload.data) === 'indexed'
             ? <p role="status" className="text-sm text-green-700">Uploaded and indexed. It is ready to use.</p>
             : <p role="status" className="text-sm text-green-700">Uploaded. Indexing has started and this list updates automatically.</p>)}
