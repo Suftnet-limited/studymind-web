@@ -66,6 +66,7 @@ export default function CanonicalModulePage() {
   const [fileError, setFileError] = useState('');
   const [leaveConfirm, setLeaveConfirm] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [deletingDocId, setDeletingDocId] = useState<string | null>(null);
 
   const leave = useMutation({
     mutationFn: () => studyMindModulesService.leave(id),
@@ -93,6 +94,12 @@ export default function CanonicalModulePage() {
   const upload = useMutation({
     mutationFn: () => { if (!file) throw new Error('Choose a document'); return studyMindModulesService.upload(id, file, visibility); },
     onSuccess: async () => { setFile(null); await cache.invalidateQueries({ queryKey: ['canonical', 'documents', id] }); },
+  });
+
+  const deleteDoc = useMutation({
+    mutationFn: (docId: string) => studyMindModulesService.deleteDocument(id, docId),
+    onSuccess: async () => { setDeletingDocId(null); await cache.invalidateQueries({ queryKey: ['canonical', 'documents', id] }); },
+    onError: () => setDeletingDocId(null),
   });
 
   const canUploadClass = !!overview.data && !!moduleQuery.data && overview.data.user.id === moduleQuery.data.owner_id && roleCapabilities(overview.data.user.role).canUploadClass;
@@ -133,7 +140,19 @@ export default function CanonicalModulePage() {
               {documentStatus(d) === 'failed' && <IndexFailNote filename={d.filename || d.original_filename} />}
             </div>
           </div>
-          <StatusBadge status={documentStatus(d)} />
+          <div className="flex items-center gap-3">
+            <StatusBadge status={documentStatus(d)} />
+            {deletingDocId === d.id
+              ? <span className="flex items-center gap-2 text-xs text-zinc-500">
+                  <span>Delete?</span>
+                  <button onClick={() => deleteDoc.mutate(d.id)} disabled={deleteDoc.isPending} className="font-bold text-red-600 hover:text-red-800 disabled:opacity-50">Yes</button>
+                  <button onClick={() => setDeletingDocId(null)} disabled={deleteDoc.isPending} className="text-zinc-400 hover:text-zinc-600 disabled:opacity-50">No</button>
+                </span>
+              : <button onClick={() => setDeletingDocId(d.id)} aria-label="Delete document"
+                  className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600 transition">
+                  <Trash2 className="size-4" />
+                </button>}
+          </div>
         </li>)}
       </ul>
     </ToolPanel>}
