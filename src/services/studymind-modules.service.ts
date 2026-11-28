@@ -4,7 +4,8 @@ export type CanonicalModule = {
   created_at?: string; document_count?: number; student_count?: number; progress?: number; emoji?: string | null; enrolled_at?: string | null;
 };
 export type CanonicalDocument = {
-  id: string; filename?: string; original_filename?: string; visibility?: string;
+  /** Id of the module-document link row. Not the id to delete with; use `document_id`. */
+  id: string; document_id?: string; filename?: string; original_filename?: string; visibility?: string;
   chunk_count?: number; file_type?: string; status?: string; indexing_status?: string; processing_status?: string;
 };
 
