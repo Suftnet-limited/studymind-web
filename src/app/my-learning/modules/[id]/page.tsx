@@ -131,8 +131,8 @@ export default function CanonicalModulePage() {
       {documents.isError && <ErrorBox message={message(documents.error)} onRetry={() => documents.refetch()} />}
       {documents.data?.length === 0 && <EmptyState title="No materials yet">Upload a document to start building this module.</EmptyState>}
       <ul className="space-y-3">
-        {documents.data?.map(d => <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white p-4">
-          <div className="flex min-w-0 items-center gap-3">
+        {documents.data?.map(d => <li key={d.id} className="flex flex-col-reverse gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600" aria-hidden><FileText className="size-5" /></span>
             <div className="min-w-0">
               <p className="break-words font-semibold text-[#111034]">{d.filename || d.original_filename || 'Study material'}</p>
@@ -140,12 +140,12 @@ export default function CanonicalModulePage() {
               {documentStatus(d) === 'failed' && <IndexFailNote filename={d.filename || d.original_filename} />}
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3 self-end sm:self-auto">
             <StatusBadge status={documentStatus(d)} />
             {deletingDocId === d.id
               ? <span className="flex items-center gap-2 text-xs text-zinc-500">
                   <span>Delete?</span>
-                  <button onClick={() => deleteDoc.mutate(d.id)} disabled={deleteDoc.isPending} className="font-bold text-red-600 hover:text-red-800 disabled:opacity-50">Yes</button>
+                  <button onClick={() => deleteDoc.mutate(d.document_id ?? d.id)} disabled={deleteDoc.isPending} className="font-bold text-red-600 hover:text-red-800 disabled:opacity-50">Yes</button>
                   <button onClick={() => setDeletingDocId(null)} disabled={deleteDoc.isPending} className="text-zinc-400 hover:text-zinc-600 disabled:opacity-50">No</button>
                 </span>
               : <button onClick={() => setDeletingDocId(d.id)} aria-label="Delete document"
