@@ -271,7 +271,7 @@ export default function CanonicalModulePage() {
         <p className="mt-2 text-xs text-zinc-600">Share this with your students. They paste it into <em>Join a course</em> in their learning workspace.</p>
       </div>}
 
-      <StudyTools moduleId={id} moduleTitle={moduleQuery.data?.title} hasMaterials={indexed > 0} documents={documentsPanel} userName={overview.data?.user.full_name ?? ''} isOwner={isOwner} isClassModule={moduleQuery.data?.access_type === 'class'} ownerId={overview.data?.user.id ?? ''} />
+      <StudyTools moduleId={id} moduleTitle={moduleQuery.data?.title} hasMaterials={indexed > 0} documents={documentsPanel} userName={overview.data?.user.full_name ?? ''} isOwner={isOwner} isClassModule={moduleQuery.data?.access_type === 'class'} gcse={!!moduleQuery.data?.system_managed} ownerId={overview.data?.user.id ?? ''} />
     </>}
   </div>;
 }
