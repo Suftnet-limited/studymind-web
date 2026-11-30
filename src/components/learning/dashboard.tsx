@@ -233,7 +233,7 @@ function RowActions({ module, canCopy, owned }: { module: CanonicalModule; canCo
           icon={copied ? <Check className="size-4 text-emerald-500" aria-hidden /> : <Clipboard className="size-4" aria-hidden />}
         />
       )}
-      {!owned && module.access_type === 'class' && (
+      {!owned && module.access_type === 'class' && !module.system_managed && (
         <ActionBtn label="Leave course" variant="danger" onClick={() => setLeaveConfirm(true)} icon={<LogOut className="size-4" aria-hidden />} />
       )}
     </div>

@@ -58,9 +58,9 @@ test('the GCSE option shows when open, and to testers only via ?gcse=internal', 
 // ── Dashboard capabilities ──────────────────────────────────────────────────
 const GCSE = { type: 'gcse' };
 
-test('GCSE students do not see Create module or Join course', () => {
+test('GCSE students can create personal modules but do not see Join course', () => {
   const c = roleCapabilities('student', GCSE);
-  assert.equal(c.canCreatePersonal, false); assert.equal(c.canJoin, false);
+  assert.equal(c.canCreatePersonal, true); assert.equal(c.canJoin, false);
   assert.equal(c.canCreateClass, false); assert.equal(c.canUploadClass, false);
 });
 
