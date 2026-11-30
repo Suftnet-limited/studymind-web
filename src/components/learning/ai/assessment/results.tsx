@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { ArrowLeft, CheckCircle2, ChevronDown, CircleDashed, RotateCcw, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AIContentRenderer } from '@/components/shared/ai-content-renderer';
+import { withMathDelimiters } from '@/lib/math-delimiters';
 import { QTYPE_LABEL, type AQuestion, type Assessment } from '@/services/studymind-assessments.service';
 import { marks, scopeText } from './format';
+import { ReviewPanel } from './review-panel';
 
 const VERDICT = {
   correct: { label: 'Correct', chip: 'bg-emerald-50 text-emerald-700', icon: <CheckCircle2 className="size-4" aria-hidden /> },
@@ -14,10 +16,11 @@ const VERDICT = {
 const barTone = (p: number) => (p >= 80 ? 'bg-emerald-500' : p >= 50 ? 'bg-amber-500' : 'bg-red-500');
 
 /** Marks, topic performance, every question with the student's answer, the expected answer and a worked solution, and what to revise next. */
-export function Results({ a, retaking, retakeError, onBack, onRetake, onPractise }: {
-  a: Assessment; retaking: boolean; retakeError: string; onBack: () => void; onRetake: () => void; onPractise: (topicId: string) => void;
+export function Results({ a, subject, retaking, retakeError, onBack, onRetake, onPractise }: {
+  a: Assessment; subject: string | null; retaking: boolean; retakeError: string; onBack: () => void; onRetake: () => void; onPractise: (topicId: string) => void;
 }) {
   const r = a.result;
+  const [openIdx, setOpenIdx] = useState<number | null>(null);
   const score = a.score ?? 0;
   return <div className="space-y-5" data-testid="assessment-results">
     <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm font-semibold text-violet-700 hover:underline"><ArrowLeft className="size-4" aria-hidden />Back to assessments</button>
@@ -61,31 +64,19 @@ export function Results({ a, retaking, retakeError, onBack, onRetake, onPractise
     </section>}
 
     <section aria-labelledby="review-title"><h4 id="review-title" className="mb-3 text-base font-bold text-[#111034]">Your answers</h4>
-      <ol className="space-y-3">{a.questions.map((q, n) => <Review key={q.id} q={q} n={n} />)}</ol></section>
+      <ol className="space-y-3">{a.questions.map((q, n) => <Review key={q.id} q={q} n={n} total={a.questions.length} open={openIdx === n} subject={subject} onToggle={() => setOpenIdx(openIdx === n ? null : n)} onGo={to => { setOpenIdx(to); requestAnimationFrame(() => document.querySelectorAll('[data-testid=review-question]')[to]?.scrollIntoView({ block: 'start', behavior: 'smooth' })); }} />)}</ol></section>
   </div>;
 }
 
-function Review({ q, n }: { q: AQuestion; n: number }) {
-  const [open, setOpen] = useState(false);
+function Review({ q, n, total, open, subject, onToggle, onGo }: { q: AQuestion; n: number; total: number; open: boolean; subject: string | null; onToggle: () => void; onGo: (to: number) => void }) {
   const v = VERDICT[q.verdict ?? 'incorrect'];
-  const chosen = q.qtype === 'mcq' ? q.options?.find(o => o.id === q.answer) : null;
-  const right = q.qtype === 'mcq' ? q.options?.find(o => o.id === q.correct_answer) : null;
-  return <li className="rounded-2xl border border-zinc-200 bg-white" data-testid="review-question" data-verdict={q.verdict}>
-    <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-start gap-3 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 sm:p-5">
+  return <li className="overflow-hidden rounded-2xl border border-zinc-200 bg-white" data-testid="review-question" data-verdict={q.verdict}>
+    <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-start gap-3 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 sm:p-5">
       <span className={cn('mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold', v.chip)}>{v.icon}{v.label}</span>
-      <span className="min-w-0 flex-1"><span className="block text-xs text-zinc-500">Question {n + 1} · {QTYPE_LABEL[q.qtype]} · {q.topic}</span><span className="mt-0.5 block text-sm font-medium text-[#111034]"><AIContentRenderer inline content={q.question} /></span></span>
+      <span className="min-w-0 flex-1"><span className="block text-xs text-zinc-500">Question {n + 1} · {QTYPE_LABEL[q.qtype]} · {q.topic}</span><span className="mt-0.5 block text-sm font-medium text-[#111034]"><AIContentRenderer inline content={withMathDelimiters(q.question)} /></span></span>
       <span className="shrink-0 text-sm font-bold tabular-nums text-zinc-700" data-testid="review-marks">{marks(q.marks_awarded)}/{q.max_marks}</span>
       <ChevronDown className={cn('size-4 shrink-0 text-zinc-400 transition', open && 'rotate-180')} aria-hidden />
     </button>
-    {open && <div className="space-y-4 border-t border-zinc-100 px-4 py-4 text-sm sm:px-5">
-      <Block label="Your answer">{chosen ? <span>{chosen.id.toUpperCase()}) <AIContentRenderer inline content={chosen.text} /></span> : (q.answer ?? '').trim() ? <AIContentRenderer content={q.answer ?? ''} /> : <span className="text-zinc-400">No answer given</span>}</Block>
-      <Block label="Expected answer">{right ? <span>{right.id.toUpperCase()}) <AIContentRenderer inline content={right.text} /></span> : <AIContentRenderer content={q.correct_answer ?? ''} />}</Block>
-      {q.mark_scheme && q.mark_scheme.length > 0 && <Block label="Marking points"><ul className="list-disc space-y-0.5 pl-5">{q.mark_scheme.map((p, k) => <li key={k}><AIContentRenderer inline content={p.point} /> <span className="text-zinc-400">({p.marks})</span></li>)}</ul></Block>}
-      {q.feedback && <Block label={q.marking_method === 'ai' ? 'Feedback (AI practice marking)' : 'Feedback'}><AIContentRenderer content={q.feedback} /></Block>}
-      {q.explanation && <Block label="Explanation"><AIContentRenderer content={q.explanation} /></Block>}
-      {q.worked_solution && <Block label="Worked solution"><AIContentRenderer content={q.worked_solution} /></Block>}
-    </div>}
+    {open && <ReviewPanel q={q} n={n} total={total} subject={subject} onPrev={() => onGo(n - 1)} onNext={() => onGo(n + 1)} />}
   </li>;
 }
-
-const Block = ({ label, children }: { label: string; children: React.ReactNode }) => <div><p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-zinc-400">{label}</p><div className="text-zinc-800">{children}</div></div>;

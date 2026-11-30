@@ -1,3 +1,4 @@
+import type { Chapter, Outline } from '@/lib/learning-ai.mjs';
 // GCSE learning pathway, web side. The AI backend is the authority (it enforces the same flag and allowlist); this
 // keeps the web app from offering or forwarding GCSE sign-up while the pathway is closed.
 //
@@ -34,3 +35,36 @@ export function gcseOptionVisible(config: { gcse_enabled?: boolean; gcse_interna
 }
 
 export const GCSE_ROLE_VALUE = 'gcse';
+
+
+// ── Chapter picker for GCSE students ─────────────────────────────────────────
+
+const SMALL = new Set(['and', 'or', 'of', 'the', 'in', 'on', 'to', 'for', 'a', 'an', 'with', 'by']);
+const KEEP_UPPER = new Set(['hcf', 'lcm', 'ph', 'dna', 'rna', 'co2']);
+
+/** "C1A-ATOMIC-STRUCTURE-AND-ISOTOPES" -> "Atomic Structure and Isotopes": the leading topic code and the file extension go, separators become spaces, words are title-cased. */
+export function readableChapterName(raw: string): string {
+  const base = raw.replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/^[a-z]{1,2}\d{1,2}[a-z]?[-_ ]+/i, '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!base) return raw;
+  return base.toLowerCase().split(' ').map((w, i) => (KEEP_UPPER.has(w) ? w.toUpperCase() : i > 0 && SMALL.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+}
+
+/** Sections that exist in the shared GCSE notes for teachers. Students must not pick them as a focus for Chat, Quiz, Flashcards or Summary. */
+const TEACHER_ONLY_SECTION = /^\s*(teaching notes|answers and marking guidance)\s*$/i;
+
+/** The outline a GCSE student sees: readable chapter names, without teaching notes or answers (and anything nested under them). */
+export function gcseOutline(outline: Outline | null): Outline | null {
+  if (!outline) return outline;
+  const chapters = outline.chapters.map(group => {
+    const sections: Chapter[] = [];
+    let hiddenLevel = 0;   // while > 0, skip sections nested deeper than the hidden heading
+    for (const sec of group.sections) {
+      if (hiddenLevel && sec.level > hiddenLevel) continue;
+      hiddenLevel = 0;
+      if (TEACHER_ONLY_SECTION.test(sec.title)) { hiddenLevel = sec.level; continue; }
+      sections.push(sec);
+    }
+    return { document: readableChapterName(group.document), sections, readable: true };
+  }).filter(g => g.sections.length > 0);
+  return { ...outline, chapters, documents: outline.documents.map(d => ({ ...d, label: readableChapterName(d.label) })) };
+}

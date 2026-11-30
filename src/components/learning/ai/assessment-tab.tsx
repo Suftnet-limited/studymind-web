@@ -63,7 +63,7 @@ export function AssessmentTab({ moduleId }: { moduleId: string }) {
   if (list.isError) return <ErrorBox message={errorText(list.error, 'Unable to load your assessments')} onRetry={() => list.refetch()} />;
   if (!subject) return <ErrorBox message="This subject's topics are not available yet." />;
 
-  return <div data-testid="assessment-tab" className="grid items-start gap-5 lg:grid-cols-[minmax(0,73fr)_minmax(0,27fr)]">
+  return <div data-testid="assessment-tab" className="grid items-start gap-5 lg:grid-cols-[minmax(0,66fr)_minmax(0,34fr)]">
     <div className="min-w-0">
       {notice && <p role="status" className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
       <Dashboard items={list.data ?? []} pendingId={pendingId} error={openError} onOpen={onOpen} onDelete={a => remove.mutate(a)} onNew={() => setDrawer(true)} />
@@ -82,6 +82,7 @@ export function AssessmentTab({ moduleId }: { moduleId: string }) {
 
 function ResultsLoader({ id, moduleId, onBack, onTake }: { id: string; moduleId: string; onBack: () => void; onTake: (id: string) => void }) {
   const cache = useQueryClient();
+  const overview = useQuery({ queryKey: ['gcse', 'overview'], queryFn: studyMindGcseService.overview, retry: false });
   const q = useQuery({ queryKey: ['assessment', id], queryFn: () => studyMindAssessmentService.get(id), retry: false, refetchOnWindowFocus: false });
   const again = useMutation({
     mutationFn: (req: CreateAssessment) => studyMindAssessmentService.create(req),
@@ -93,7 +94,7 @@ function ResultsLoader({ id, moduleId, onBack, onTake }: { id: string; moduleId:
   const settings = (topic_ids: string[], scope: CreateAssessment['scope']): CreateAssessment => ({
     module_id: a.module_id, scope, topic_ids, question_types: a.question_types, question_count: a.question_count, time_limit_minutes: a.time_limit_minutes, mode: 'now', client_request_id: newRequestId(),
   });
-  return <Results a={a} retaking={again.isPending} retakeError={again.isError ? errorText(again.error, 'Unable to start a new assessment') : ''} onBack={onBack}
+  return <Results a={a} subject={overview.data?.subjects.find(x => x.module_id === moduleId)?.subject ?? null} retaking={again.isPending} retakeError={again.isError ? errorText(again.error, 'Unable to start a new assessment') : ''} onBack={onBack}
     onRetake={() => again.mutate(settings(a.scope === 'all' ? [] : a.topics.map(t => t.id), a.scope))}
     onPractise={topicId => again.mutate(settings([topicId], 'single'))} />;
 }

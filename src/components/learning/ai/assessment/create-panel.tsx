@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Info, Loader2, Sparkles, X } from 'lucide-react';
+import { ChevronDown, Info, Loader2, Sparkles, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { GcseSubject } from '@/services/studymind-gcse.service';
 import { QTYPE_LABEL, type CreateAssessment, type QType, type Scope } from '@/services/studymind-assessments.service';
@@ -13,10 +13,11 @@ const TYPES: { id: QType; blurb: string }[] = [
   { id: 'short_answer', blurb: 'Write a short answer, marked with feedback' },
   { id: 'exam_style', blurb: 'Structured questions with working, in the style of a GCSE paper' },
 ];
-const SCOPES: { id: Scope; label: string }[] = [{ id: 'single', label: 'Single topic' }, { id: 'combined', label: 'Combined topics' }, { id: 'all', label: 'All topics' }];
+const SCOPES: { id: Scope; label: string }[] = [{ id: 'single', label: 'Single' }, { id: 'combined', label: 'Combined' }, { id: 'all', label: 'All topics' }];
 type Mode = 'now' | 'later' | 'scheduled';
 
-const field = 'h-11 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-50';
+const field = 'h-11 w-full appearance-none truncate rounded-lg pr-10 border border-zinc-200 bg-white pl-3 text-sm text-zinc-900 outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-50';
+const Chevron = () => <ChevronDown aria-hidden className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />;
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 /** The "Create Assessment" form. Topics come from the module's real curriculum, already limited to the student's tier. */
@@ -63,11 +64,11 @@ export function CreatePanel({ moduleId, subject, tier, busy, error, onCreate, on
           {SCOPES.map(s => <button key={s.id} type="button" role="radio" aria-checked={scope === s.id} onClick={() => setScope(s.id)}
             className={cn('rounded-lg px-2 py-2 text-xs! font-semibold! transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500', scope === s.id ? 'bg-violet-600 text-white' : 'text-zinc-600 hover:bg-violet-50')}>{s.label}</button>)}
         </div>
-        {scope === 'single' && <div><label htmlFor="as-topic" className="sr-only">Topic</label>
+        {scope === 'single' && <div className="relative"><label htmlFor="as-topic" className="sr-only">Topic</label>
           <select id="as-topic" value={single} onChange={e => setSingle(e.target.value)} className={field}>
             <option value="">Select a topic…</option>
             {subject.areas.map(a => { const list = a.topics.filter(t => t.in_tier); return list.length ? <optgroup key={a.id} label={a.title}>{list.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}</optgroup> : null; })}
-          </select></div>}
+          </select><Chevron /></div>}
         {scope === 'combined' && <div>
           <p className="mb-1.5 text-xs text-zinc-500">Choose at least two topics. {combined.length} selected.</p>
           <div role="group" aria-label="Topics" className="max-h-56 space-y-3 overflow-y-auto rounded-xl border border-zinc-200 p-3">
@@ -101,9 +102,11 @@ export function CreatePanel({ moduleId, subject, tier, busy, error, onCreate, on
 
       <div>
         <label htmlFor="as-limit" className="mb-2 block text-sm font-semibold text-[#111034]">Time limit <span className="font-normal text-zinc-400">(optional)</span></label>
-        <select id="as-limit" value={limit ?? ''} disabled={busy} onChange={e => setLimit(e.target.value ? Number(e.target.value) : null)} className={field}>
-          {LIMITS.map(([v, l]) => <option key={l} value={v ?? ''}>{l}</option>)}
-        </select>
+        <div className="relative">
+          <select id="as-limit" value={limit ?? ''} disabled={busy} onChange={e => setLimit(e.target.value ? Number(e.target.value) : null)} className={field}>
+            {LIMITS.map(([v, l]) => <option key={l} value={v ?? ''}>{l}</option>)}
+          </select><Chevron />
+        </div>
       </div>
 
       <fieldset disabled={busy}>
