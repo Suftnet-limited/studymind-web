@@ -42,12 +42,11 @@ test('GCSE student: empty state, create, take with autosave and resume, submit, 
   test.setTimeout(240000);
   const { moduleId } = await enter(page, 'assess');
 
-  // Assessment comes after Assignments and the Topics tab is still first
+  // GCSE students: no Topics, Documents or Assignments tab, they open on Chat, and Assessment comes last
   const tabs = await page.getByRole('tab').allInnerTexts();
-  expect(tabs[0]).toBe('Topics');
-  expect(tabs.indexOf('Assessment')).toBe(tabs.indexOf('Assignments') + 1);
+  expect(tabs).toEqual(['Chat', 'Quiz', 'Flashcards', 'Summary', 'Assessment']);
 
-  // Empty state, with the create sidebar available
+  // Empty state is the split layout: the guide on the left, the create form on the right
   await expect(page.getByTestId('assessment-empty')).toContainText('No assessments yet');
   await expect(page.getByTestId('assessment-empty').getByRole('listitem')).toHaveCount(3);
   await expect(create(page)).toBeVisible();
@@ -119,19 +118,32 @@ test('GCSE student: empty state, create, take with autosave and resume, submit, 
   expect(counts.reduce((a, b) => a + b, 0)).toBe(10);
   await expect(page.getByTestId('topic-performance')).toHaveCount(1);
   await expect(page.getByTestId('results-recommended')).toBeVisible();
-  const first = page.getByTestId('review-question').first();
-  await first.getByRole('button').click();
-  await expect(first).toContainText('Your answer');
-  await expect(first).toContainText('Expected');
-  await expect(first).toContainText('Worked solution');
+  // The review panel for the exam-style question: header and pager, answer rows, Key method, stepped worked solution, conclusion
+  const exam = page.getByTestId('review-question').filter({ hasText: 'Exam-style' }).first();
+  await exam.getByRole('button').first().click();
+  const panel = exam.getByTestId('review-panel');
+  await expect(panel).toBeVisible();
+  await expect(panel.getByText('Chemistry').or(panel.getByText('Mathematics'))).toBeVisible();
+  await expect(panel.getByTestId('review-your-answer')).toContainText('Your answer');
+  await expect(panel.getByTestId('review-expected')).toContainText('Expected answer');
+  await expect(panel.getByRole('region', { name: 'Key method' })).toBeVisible();
+  await expect(panel.getByRole('region', { name: 'Worked solution' })).toBeVisible();
+  expect(await panel.getByTestId('worked-step').count(), 'worked solution is shown as numbered steps').toBeGreaterThan(0);
+  await expect(panel.getByTestId('review-conclusion')).toContainText('The correct answer is');
+  await expect(panel.getByRole('button', { name: 'Previous question' })).toBeEnabled();   // pager moves between questions
+  await panel.getByRole('button', { name: 'Previous question' }).click();
+  await expect(page.getByTestId('review-panel')).toHaveCount(1);
   await shot(page, info, 'assessment-5-results');
 
-  // Progress: the completed assessment now counts on the Topics tab
+  // Progress: the completed assessment now counts toward the topic's status (read from the overview API: there is no Topics tab)
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByTestId('assessment-card').first()).toHaveAttribute('data-status', 'completed');
   await expect(page.getByTestId('assessment-card-score')).toHaveText(/^\d+%$/);
-  await page.getByRole('tab', { name: 'Topics' }).click();
-  await expect(page.getByTestId('gcse-topic').filter({ hasText: 'Standard form' }).first()).toContainText(/(Needs work|Improving|Secure)\s*·\s*\d+%/);
+  const overview = await (await page.request.get('/api/studymind/gcse/overview')).json();
+  const maths = overview.subjects.find((x: { title: string }) => x.title === 'GCSE Mathematics');
+  const topic = maths.areas.flatMap((a: { topics: { title: string; status: string; latest_score: number }[] }) => a.topics).find((t: { title: string }) => t.title === 'Standard form');
+  expect(topic.status).not.toBe('not_started');
+  expect(typeof topic.latest_score).toBe('number');
 
   // Populated dashboard: a draft (save for later) and a scheduled one appear with the right action
   await page.getByRole('tab', { name: 'Assessment' }).click();
@@ -164,8 +176,9 @@ test('combined and all-topics scopes, tier filtering and the time limit', async 
   test.skip(info.project.name !== 'desktop');
   test.setTimeout(120000);
   await enter(page, 'assess-scope');
-  await page.getByRole('tab', { name: 'Topics' }).click();
-  await page.getByRole('button', { name: 'Foundation', exact: true }).click();
+  // The tier selector no longer has a place in the UI (follow-up ticket), so set the tier through the API and reload.
+  expect((await page.request.put('/api/studymind/gcse/tier', { data: { tier: 'foundation' } })).ok()).toBe(true);
+  await page.reload();
   await page.getByRole('tab', { name: 'Assessment' }).click();
 
   // Foundation students never see Higher-only topics in any scope
@@ -218,4 +231,43 @@ test('mobile: the create form is a full-screen drawer and everything fits at 390
   await expect(page.getByText('Question 1 of 10')).toBeVisible({ timeout: 30000 });
   await expectNoHorizontalScroll(page);
   await shot(page, info, 'assessment-9-mobile-taking');
+});
+
+test('chapter picker: readable names, no teacher-only sections, and a ticked parent locks its sub-sections', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop');
+  test.setTimeout(90000);
+  const email = uniqueEmail('assess-picker');
+  expect((await page.request.post('/api/studymind/auth/register', { data: { email, full_name: 'Picker Tester', password: PASSWORD, role: 'student', learning_profile: 'gcse' } })).status()).toBe(201);
+  const modules = await (await page.request.get('/api/studymind/modules')).json();
+  const chem = modules.find((m: { title: string }) => m.title === 'GCSE Chemistry');
+  await page.goto(`/my-learning/modules/${chem.id}`);
+  await page.getByRole('tab', { name: 'Quiz' }).click();
+  const picker = page.locator('#quiz-topic');
+  await expect(picker).toBeVisible();
+  await picker.selectOption({ label: 'Choose chapters…' });
+  const list = page.getByRole('group', { name: 'Chapters to cover' });
+  await expect(list).toBeVisible();
+  // Readable chapter names, never raw file names
+  await expect(list.getByText('Atomic Structure and Isotopes')).toBeVisible();
+  await expect(list).not.toContainText('c1a-');
+  await expect(list).not.toContainText('C1A-');
+  // Teacher-only sections are never offered
+  await expect(list.getByText('Teaching notes')).toHaveCount(0);
+  await expect(list.getByText('Answers and marking guidance')).toHaveCount(0);
+  // Ticking the parent heading ticks and locks the sub-sections that are listed under it
+  const parent = list.getByRole('checkbox', { name: 'Atomic structure, isotopes and electron arrangements' });
+  const child = list.getByRole('checkbox', { name: 'Learning objectives' }).first();
+  await expect(child).not.toBeChecked();
+  await parent.check();
+  await expect(child).toBeChecked();
+  await expect(child).toBeDisabled();
+  await expect(list.getByText(/sections in scope/)).toBeVisible();
+  // Unticking the parent clears and unlocks them
+  await parent.uncheck();
+  await expect(child).not.toBeChecked();
+  await expect(child).toBeEnabled();
+  // A sub-section on its own still works
+  await child.check();
+  await expect(child).toBeChecked();
+  await expect(child).toBeEnabled();
 });
