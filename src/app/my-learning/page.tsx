@@ -96,7 +96,7 @@ export default function MyLearningPage() {
       {modules.isLoading && <LoadingBlock label="Loading modules…" rows={2} />}
       {modules.isError && <ErrorBox message={message(modules.error)} onRetry={() => modules.refetch()} />}
       {modules.data && <ModuleTable id="my-modules" title="My modules" searchLabel="Search modules…" modules={all} userOwnsClass={caps.canCreateClass} onCreate={caps.canCreateClass ? () => setCreateOpen(true) : undefined}
-        empty={caps.canJoin ? 'Use Create a module above to start one, or paste a Course ID to join a class.' : 'Modules you create appear here. Use Create a module above to start one.'} />}
+        empty={user?.learning_profile?.type === 'gcse' ? 'Your GCSE subjects are being set up. If they do not appear, sign out and sign back in.' : caps.canJoin ? 'Use Create a module above to start one, or paste a Course ID to join a class.' : 'Modules you create appear here. Use Create a module above to start one.'} />}
       {caps.canCreateClass && <CreateModuleDialog open={createOpen} onClose={() => setCreateOpen(false)} canCreateClass />}
     </>}
   </div>;
