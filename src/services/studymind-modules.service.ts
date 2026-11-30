@@ -7,9 +7,11 @@ export type CanonicalDocument = {
   /** Id of the module-document link row. Not the id to delete with; use `document_id`. */
   id: string; document_id?: string; filename?: string; original_filename?: string; visibility?: string;
   chunk_count?: number; file_type?: string; status?: string; indexing_status?: string; processing_status?: string;
+  /** "ai_unavailable" when the file failed because the AI service was down, not because of the file. */
+  index_error?: string | null;
 };
 
-export type UploadResult = { document_id?: string; filename?: string; status?: string; message?: string };
+export type UploadResult = { document_id?: string; filename?: string; status?: string; message?: string; error_code?: string | null };
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) { super(message); }
