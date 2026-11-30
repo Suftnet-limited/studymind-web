@@ -8,7 +8,10 @@ import { PASSWORD, aiSql, aiUserId, hasAiDb, uniqueEmail } from './helpers';
  * Skipped unless E2E_GCSE=on and E2E_AI_PSQL are set. Never point this at production.
  * Quizzes are inserted as submitted attempts (quiz generation itself needs OpenAI credits).
  */
-test.skip(process.env.E2E_GCSE !== 'on' || !hasAiDb(), 'set E2E_GCSE=on and E2E_AI_PSQL');
+// The Topics tab no longer exists for GCSE students, and the tier selector it hosted has no UI yet.
+// tier selector moved — follow-up ticket
+test.skip(true, 'Topics tab removed for GCSE students; tier selector moved — follow-up ticket');
+void hasAiDb;
 
 test('GCSE student: choose a tier, see topic progress and what to revise next, and start a tool on a topic', async ({ page, request }) => {
   const email = uniqueEmail('gcse-topics');
