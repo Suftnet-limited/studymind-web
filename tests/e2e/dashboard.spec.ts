@@ -31,7 +31,7 @@ test('dashboard: welcome, four stat tiles, create and join cards, and one table 
     const ctx = document.createElement('canvas').getContext('2d')!; ctx.fillStyle = getComputedStyle(el).color; ctx.fillRect(0, 0, 1, 1);
     return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
   });
-  expect(Math.min(r, g, b), 'a soft, low-contrast title (not near-black)').toBeGreaterThanOrEqual(90);
+  expect(Math.max(r, g, b), 'a dark, high-contrast title (the approved design uses near-black)').toBeLessThan(100);
   await expect(tile(page, 'Owned modules')).toContainText('2');
   await expect(tile(page, 'Enrolled modules')).toContainText('2');
   await expect(tile(page, 'In progress')).toContainText('0');
