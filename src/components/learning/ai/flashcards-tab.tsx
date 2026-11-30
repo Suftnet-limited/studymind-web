@@ -6,14 +6,15 @@ import type { Outline } from '@/lib/learning-ai.mjs';
 import { studyMindAiService } from '@/services/studymind-ai.service';
 import type { FlashcardDeck } from '@/lib/learning-ai.mjs';
 import { ErrorBox } from '@/components/learning/states';
-import { GenerateState, NO_FOCUS, TopicPicker, errorText, focusNote, focusRequest, when, type Focus } from './shared';
+import { GenerateState, NO_FOCUS, TopicPicker, errorText, focusNote, focusRequest, when, type Focus, usePreset, type Preset } from './shared';
 import { HistoryRail, useHistory } from './history-rail';
 import { GridLegend, NumberGrid, ProgressBar, SideCard, ToolLayout, ToolPanel, btnOutline, btnPrimary, type CellState } from './layout';
 import { cn } from '@/lib/utils';
 
 /** Flashcards: generated from the module's material. Flip each card, move through the set, and see which cards you have reviewed. */
-export function FlashcardsTab({ moduleId, outline }: { moduleId: string; outline: Outline | null }) {
+export function FlashcardsTab({ moduleId, outline, preset }: { moduleId: string; outline: Outline | null; preset?: Preset }) {
   const [focus, setFocus] = useState<Focus>(NO_FOCUS);
+  usePreset(preset, 'flashcards', p => setFocus({ ...NO_FOCUS, mode: 'topic', topic: p.topic }));
   const [note, setNote] = useState('');
   const [opening, setOpening] = useState<string | null>(null);
   const hist = useHistory(moduleId, 'flashcards');

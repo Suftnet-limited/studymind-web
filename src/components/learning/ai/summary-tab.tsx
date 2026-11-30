@@ -8,13 +8,14 @@ import { Button } from '@/components/ui/button';
 import { CopyButton } from '@/components/learning/copy-button';
 import { ErrorBox } from '@/components/learning/states';
 import { AIContentRenderer } from '@/components/shared/ai-content-renderer';
-import { GenerateState, NO_FOCUS, TopicPicker, errorText, focusRequest, type Focus } from './shared';
+import { GenerateState, NO_FOCUS, TopicPicker, errorText, focusRequest, type Focus, usePreset, type Preset } from './shared';
 import { HistoryRail, useHistory } from './history-rail';
 import { ToolLayout, ToolPanel } from './layout';
 
 /** Summary: an AI summary of the module's material. Earlier summaries are kept in the Recent list so any of them can be reviewed again. */
-export function SummaryTab({ moduleId, outline }: { moduleId: string; outline: Outline | null }) {
+export function SummaryTab({ moduleId, outline, preset }: { moduleId: string; outline: Outline | null; preset?: Preset }) {
   const [focus, setFocus] = useState<Focus>(NO_FOCUS);
+  usePreset(preset, 'summary', p => setFocus({ ...NO_FOCUS, mode: 'topic', topic: p.topic }));
   const [summary, setSummary] = useState<SummaryResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [opening, setOpening] = useState<string | null>(null);

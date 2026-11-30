@@ -6,7 +6,7 @@ import type { Outline } from '@/lib/learning-ai.mjs';
 import { studyMindAiService } from '@/services/studymind-ai.service';
 import type { QuizGenerated, QuizResult } from '@/lib/learning-ai.mjs';
 import { ErrorBox } from '@/components/learning/states';
-import { GenerateState, NO_FOCUS, TopicPicker, errorText, focusNote, focusRequest, when, type Focus } from './shared';
+import { GenerateState, NO_FOCUS, TopicPicker, errorText, focusNote, focusRequest, when, type Focus, usePreset, type Preset } from './shared';
 import { HistoryRail, useHistory } from './history-rail';
 import { GridLegend, NumberGrid, ProgressBar, SideCard, ToolLayout, ToolPanel, btnOutline, btnPrimary, type CellState } from './layout';
 import { cn } from '@/lib/utils';
@@ -17,8 +17,9 @@ const LETTERS = 'ABCDEFGHIJ';
  * Quiz: generated from the module's material and answered one question at a time. The correct answers and explanations
  * are NOT sent to the browser until the quiz is submitted; the results view reveals them.
  */
-export function QuizTab({ moduleId, outline }: { moduleId: string; outline: Outline | null }) {
+export function QuizTab({ moduleId, outline, preset }: { moduleId: string; outline: Outline | null; preset?: Preset }) {
   const [focus, setFocus] = useState<Focus>(NO_FOCUS);
+  usePreset(preset, 'quiz', p => setFocus({ ...NO_FOCUS, mode: 'topic', topic: p.topic }));
   const [note, setNote] = useState('');
   const [opening, setOpening] = useState<string | null>(null);
   const hist = useHistory(moduleId, 'quiz');

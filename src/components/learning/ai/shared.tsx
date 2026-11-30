@@ -1,10 +1,21 @@
 'use client';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import type { Outline } from '@/lib/learning-ai.mjs';
 import { Input } from '@/components/ui/input';
 import { ErrorBox } from '@/components/learning/states';
 import { btnPrimary } from './layout';
+
+/** A request from the GCSE Topics tab to start a tool on a curriculum topic. The nonce makes a repeat request for the same topic apply again. */
+export type Preset = { tool: 'chat' | 'quiz' | 'flashcards' | 'summary'; topic: string; message?: string; nonce: number } | null;
+
+/** Applies a Preset once when it targets this tool. */
+export function usePreset(preset: Preset | undefined, tool: NonNullable<Preset>['tool'], apply: (p: NonNullable<Preset>) => void) {
+  const seen = useRef(0);
+  useEffect(() => {
+    if (preset && preset.tool === tool && preset.nonce !== seen.current) { seen.current = preset.nonce; apply(preset); }
+  }, [preset]); // eslint-disable-line react-hooks/exhaustive-deps
+}
 
 export const errorText = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
