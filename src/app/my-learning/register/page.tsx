@@ -10,12 +10,14 @@ import { getRecaptchaToken } from '@/lib/recaptcha-client';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { RecaptchaNotice } from '@/components/auth/recaptcha-notice';
 import { AuthError, AuthField, AuthSubmit, PasswordChecks } from '@/components/auth/auth-field';
+import { GCSE_ROLE_VALUE, gcseOptionVisible } from '@/lib/gcse';
 
 // This release is for students and lecturers only. Independent learners are not offered, whatever the backend allows.
-const ROLE_LABELS: Record<string, string> = { student: 'Student', lecturer: 'Lecturer' };
+const ROLE_LABELS: Record<string, string> = { student: 'Student', lecturer: 'Lecturer', [GCSE_ROLE_VALUE]: 'GCSE Student' };
 const ROLE_HELP: Record<string, string> = {
   student: 'Join your lecturer\'s modules and keep your own private notes.',
   lecturer: 'Create class modules, share materials with your students and use the study tools yourself.',
+  [GCSE_ROLE_VALUE]: 'Revise for your GCSEs with ready-made Mathematics and Chemistry modules. We only ask for your name, email and password.',
 };
 const MIN_PASSWORD = 12;
 
@@ -35,10 +37,17 @@ function RegisterForm() {
   const [role, setRole] = useState('student');
   useEffect(() => {
     fetch('/api/studymind/auth/config').then(r => r.json()).then(c => {
+      let list = ['student', 'lecturer'];
       if (Array.isArray(c.enabled_roles) && c.enabled_roles.length) {
-        const allowed = Object.keys(ROLE_LABELS).filter(r => c.enabled_roles.includes(r));
-        if (allowed.length) { setRoles(allowed); setRole(current => allowed.includes(current) ? current : allowed[0]); }
+        const allowed = Object.keys(ROLE_LABELS).filter(r => r !== GCSE_ROLE_VALUE && c.enabled_roles.includes(r));
+        if (allowed.length) list = allowed;
       }
+      // GCSE is a separate, flag-controlled sign-up path (it is not one of the backend's enabled roles).
+      const gcse = gcseOptionVisible(c, window.location.search);
+      if (gcse) list = [...list, GCSE_ROLE_VALUE];
+      setRoles(list);
+      setRole(current => list.includes(current) ? current : list[0]);
+      if (gcse && new URLSearchParams(window.location.search).has('gcse')) setRole(GCSE_ROLE_VALUE);
     }).catch(() => {});
   }, []);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -47,7 +56,10 @@ function RegisterForm() {
       const recaptchaToken = await getRecaptchaToken(executeRecaptcha, 'register');
       const response = await fetch('/api/studymind/auth/register', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, full_name: fullName, password, role, recaptchaToken }),
+        body: JSON.stringify({
+          email, full_name: fullName, password, recaptchaToken,
+          ...(role === GCSE_ROLE_VALUE ? { role: 'student', learning_profile: GCSE_ROLE_VALUE } : { role }),
+        }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Unable to create account');

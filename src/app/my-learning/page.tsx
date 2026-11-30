@@ -62,7 +62,7 @@ export default function MyLearningPage() {
   const modules = useQuery({ queryKey: ['canonical', 'modules'], queryFn: studyMindModulesService.list, enabled: overview.isSuccess, retry: false });
   const signedOut = overview.error instanceof ApiError && overview.error.status === 401;
   const user = overview.data?.user;
-  const caps = roleCapabilities(user?.role ?? '');
+  const caps = roleCapabilities(user?.role ?? '', user?.learning_profile);
   const owned = (modules.data ?? []).filter(m => m.owner_id === user?.id);
   const enrolled = (modules.data ?? []).filter(m => m.owner_id !== user?.id);
 
@@ -96,7 +96,7 @@ export default function MyLearningPage() {
       {modules.isLoading && <LoadingBlock label="Loading modules…" rows={2} />}
       {modules.isError && <ErrorBox message={message(modules.error)} onRetry={() => modules.refetch()} />}
       {modules.data && <ModuleTable id="my-modules" title="My modules" searchLabel="Search modules…" modules={all} userOwnsClass={caps.canCreateClass} onCreate={caps.canCreateClass ? () => setCreateOpen(true) : undefined}
-        empty={caps.canJoin ? 'Use Create a module above to start one, or paste a Course ID to join a class.' : 'Modules you create appear here. Use Create a module above to start one.'} />}
+        empty={user?.learning_profile?.type === 'gcse' ? 'Your GCSE subjects are being set up. If they do not appear, sign out and sign back in.' : caps.canJoin ? 'Use Create a module above to start one, or paste a Course ID to join a class.' : 'Modules you create appear here. Use Create a module above to start one.'} />}
       {caps.canCreateClass && <CreateModuleDialog open={createOpen} onClose={() => setCreateOpen(false)} canCreateClass />}
     </>}
   </div>;

@@ -56,12 +56,15 @@ export function documentStatus(doc) {
 export const hasPendingDocuments = (docs) => Array.isArray(docs) && docs.some((d) => documentStatus(d) === 'processing');
 
 /** Which actions the AI backend permits per role (it enforces these too; the UI just avoids offering them). */
-export function roleCapabilities(role) {
+export function roleCapabilities(role, learningProfile) {
+  // GCSE students are enrolled in their subjects automatically, so the Join course card is hidden. They can still create
+  // personal modules for their own notes.
+  const gcse = learningProfile?.type === 'gcse' && role === 'student';
   return {
     canCreatePersonal: role === 'lecturer' || role === 'student' || role === 'self_learner' || role === 'admin',
     canCreateClass: role === 'lecturer' || role === 'admin',
     // Students and self-learners join class modules (the AI backend enforces enrolment on both). Lecturers do not.
-    canJoin: role === 'student' || role === 'self_learner',
+    canJoin: !gcse && (role === 'student' || role === 'self_learner'),
     canUploadClass: role === 'lecturer' || role === 'admin',
   };
 }
