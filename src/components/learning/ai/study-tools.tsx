@@ -10,6 +10,7 @@ import { SummaryTab } from './summary-tab';
 import { AssignmentsTab } from './assignments-tab';
 import { StudentsTab } from './students-tab';
 import { GcseTopicsTab } from './gcse-topics-tab';
+import { AssessmentTab } from './assessment-tab';
 import type { Preset } from './shared';
 
 const BASE_TABS = [
@@ -19,7 +20,8 @@ const BASE_TABS = [
 ] as const;
 const OWNER_CLASS_TABS = [...BASE_TABS, { id: 'students', label: 'Enrollment' }] as const;
 const TOPICS_TAB = { id: 'topics', label: 'Topics' } as const;
-type TabId = (typeof OWNER_CLASS_TABS)[number]['id'] | typeof TOPICS_TAB.id;
+const ASSESSMENT_TAB = { id: 'assessment', label: 'Assessment' } as const;
+type TabId = (typeof OWNER_CLASS_TABS)[number]['id'] | typeof TOPICS_TAB.id | typeof ASSESSMENT_TAB.id;
 
 /**
  * The module's sections: Documents (upload and materials) and the four AI learning features. Every panel stays mounted so a chat
@@ -28,7 +30,7 @@ type TabId = (typeof OWNER_CLASS_TABS)[number]['id'] | typeof TOPICS_TAB.id;
 export function StudyTools({ moduleId, moduleTitle, hasMaterials, documents, userName, isOwner = false, isClassModule = false, ownerId = '', gcse = false }: { moduleId: string; moduleTitle?: string; hasMaterials: boolean; documents: ReactNode; userName: string; isOwner?: boolean; isClassModule?: boolean; ownerId?: string; gcse?: boolean }) {
   const showStudents = isOwner && isClassModule;
   // GCSE modules add a Topics tab (curriculum, tier, progress) and open on it; every other module is unchanged.
-  const TABS: readonly { id: TabId; label: string }[] = gcse && !isOwner ? [TOPICS_TAB, ...BASE_TABS] : showStudents ? OWNER_CLASS_TABS : BASE_TABS;
+  const TABS: readonly { id: TabId; label: string }[] = gcse && !isOwner ? [TOPICS_TAB, ...BASE_TABS, ASSESSMENT_TAB] : showStudents ? OWNER_CLASS_TABS : BASE_TABS;
   const [picked, setPicked] = useState<TabId | null>(null);
   const tab: TabId = picked ?? (gcse && !isOwner ? 'topics' : 'chat');
   const [preset, setPreset] = useState<Preset>(null);
@@ -67,6 +69,7 @@ export function StudyTools({ moduleId, moduleTitle, hasMaterials, documents, use
     <div id="ai-panel-flashcards" role="tabpanel" aria-labelledby="ai-tab-flashcards" hidden={tab !== 'flashcards'}><FlashcardsTab moduleId={moduleId} outline={outline} preset={preset} /></div>
     <div id="ai-panel-summary" role="tabpanel" aria-labelledby="ai-tab-summary" hidden={tab !== 'summary'}><SummaryTab moduleId={moduleId} outline={outline} preset={preset} /></div>
     <div id="ai-panel-assignments" role="tabpanel" aria-labelledby="ai-tab-assignments" hidden={tab !== 'assignments'}><AssignmentsTab moduleId={moduleId} moduleTitle={moduleTitle} isOwner={isOwner} /></div>
+    {gcse && !isOwner && <div id="ai-panel-assessment" role="tabpanel" aria-labelledby="ai-tab-assessment" hidden={tab !== 'assessment'}><AssessmentTab moduleId={moduleId} /></div>}
     {showStudents && <div id="ai-panel-students" role="tabpanel" aria-labelledby="ai-tab-students" hidden={tab !== 'students'}><StudentsTab moduleId={moduleId} ownerId={ownerId} /></div>}
   </section>;
 }
