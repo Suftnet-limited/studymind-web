@@ -48,7 +48,7 @@ export function mapFlashcardDetail(raw: unknown): Extract<HistoryDetail, { kind:
 export function mapSummaryDetail(raw: unknown): Extract<HistoryDetail, { kind: 'summary' }> | null;
 export type TopicOption = { label: string; value: string };
 export type Chapter = { ref: string; title: string; level: 1 | 2 | 3; page: number | null };
-export type ChapterGroup = { document: string; sections: Chapter[] };
+export type ChapterGroup = { document: string; sections: Chapter[]; /** the name is already a readable title, so it is not shown in capitals */ readable?: boolean };
 export type Outline = { weeks: TopicOption[]; documents: TopicOption[]; chapters: ChapterGroup[] };
 export type Focus = { sections?: string[]; balanced?: boolean; label?: string };
 export const SECTION_REF: RegExp;

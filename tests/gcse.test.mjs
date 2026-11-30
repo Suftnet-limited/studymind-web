@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gcseEnabled, gcseInternalEmails, gcseOpenTo, parseRegistrationProfile, gcseOptionVisible } from '../src/lib/gcse.ts';
+import { gcseEnabled, gcseInternalEmails, gcseOpenTo, parseRegistrationProfile, gcseOptionVisible, gcseOutline, readableChapterName } from '../src/lib/gcse.ts';
 import { roleCapabilities } from '../src/lib/studymind-validation.mjs';
 
 // ── Flag ────────────────────────────────────────────────────────────────────
@@ -82,4 +82,30 @@ test('every existing account type keeps exactly the capabilities it had', () => 
 test('the GCSE profile only changes students, never lecturers or admins', () => {
   assert.deepEqual(roleCapabilities('lecturer', GCSE), roleCapabilities('lecturer'));
   assert.deepEqual(roleCapabilities('admin', GCSE), roleCapabilities('admin'));
+});
+
+// ── Chapter picker for students ──────────────────────────────────────────────
+test('chapter names are readable: code and extension removed, title-cased', () => {
+  assert.equal(readableChapterName('C1A-ATOMIC-STRUCTURE-AND-ISOTOPES'), 'Atomic Structure and Isotopes');
+  assert.equal(readableChapterName('c1b-periodic-table-and-groups'), 'Periodic Table and Groups');
+  assert.equal(readableChapterName('c10b-materials-corrosion-fertilisers-and-the-haber-process.md'), 'Materials Corrosion Fertilisers and the Haber Process');
+  assert.equal(readableChapterName('n2-factors-multiples-primes-hcf-and-lcm'), 'Factors Multiples Primes HCF and LCM');
+  assert.equal(readableChapterName('Revision notes'), 'Revision Notes');
+});
+
+const sec = (ref, title, level = 2) => ({ ref, title, level, page: null });
+test('GCSE students never see teaching notes or answers, nor anything nested under them', () => {
+  const outline = { weeks: [], documents: [{ label: 'c1a-atomic-structure', value: 'x' }], chapters: [
+    { document: 'C1A-ATOMIC-STRUCTURE-AND-ISOTOPES', sections: [
+      sec('a:1', 'Learning objectives'), sec('a:2', 'Teaching notes'), sec('a:3', 'Common misconceptions', 3), sec('a:4', 'Key definitions'),
+      sec('a:5', 'Answers and marking guidance'), sec('a:6', 'Worked answers', 3), sec('a:7', 'Revision summary')] },
+    { document: 'teacher-only', sections: [sec('b:1', 'Teaching notes')] },
+  ] };
+  const out = gcseOutline(outline);
+  assert.deepEqual(out.chapters.map(g => g.document), ['Atomic Structure and Isotopes']);
+  assert.deepEqual(out.chapters[0].sections.map(s => s.title), ['Learning objectives', 'Key definitions', 'Revision summary']);
+  assert.equal(out.chapters[0].readable, true);
+  assert.equal(out.documents[0].label, 'Atomic Structure');
+  assert.equal(outline.chapters[0].sections.length, 7, 'the original outline is not changed');
+  assert.equal(gcseOutline(null), null);
 });

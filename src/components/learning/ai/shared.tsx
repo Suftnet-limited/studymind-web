@@ -78,10 +78,21 @@ export function TopicPicker({ id, value, onChange, disabled, outline, label = 'F
     else if (v === CUSTOM) onChange({ ...NO_FOCUS, mode: 'topic' });
     else onChange({ ...NO_FOCUS, mode: 'topic', topic: v });
   };
-  const toggle = (ref: string, title: string) => {
+  // A ticked heading covers the sub-headings listed under it (the backend does the same): they show as ticked and locked.
+  const coveredBy = (secs: { ref: string; level: number }[]) => {
+    const covered = new Set<string>(); let level = 0;
+    for (const sec of secs) { if (level && sec.level > level) { covered.add(sec.ref); continue; } level = value.sections.includes(sec.ref) ? sec.level : 0; }
+    return covered;
+  };
+  const covered = new Set(groups.flatMap(g => [...coveredBy(g.sections)]));
+  const inScope = new Set([...value.sections, ...covered]).size;
+  const toggle = (ref: string, title: string, children: { ref: string }[]) => {
     const on = value.sections.includes(ref);
     if (!on && value.sections.length >= MAX_PICKED) return;
-    onChange({ ...value, sections: on ? value.sections.filter(r => r !== ref) : [...value.sections, ref], titles: on ? value.titles.filter((_, i) => value.sections[i] !== ref) : [...value.titles, title] });
+    // Ticking a heading replaces any separately ticked sub-headings (it already includes them); unticking clears and unlocks them.
+    const drop = new Set(on ? [ref] : [ref, ...children.map(c => c.ref)]);
+    const keep = value.sections.map((r, i) => ({ r, t: value.titles[i] })).filter(x => !drop.has(x.r));
+    onChange({ ...value, sections: on ? keep.map(x => x.r) : [...keep.map(x => x.r), ref], titles: on ? keep.map(x => x.t) : [...keep.map(x => x.t), title] });
   };
   const select = 'h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-base text-zinc-900 outline-none focus-visible:border-violet-400 focus-visible:ring-2 focus-visible:ring-violet-100 disabled:opacity-60';
   return <div className="space-y-2">
@@ -97,13 +108,15 @@ export function TopicPicker({ id, value, onChange, disabled, outline, label = 'F
       <legend className="sr-only">Chapters to cover</legend>
       <div className="max-h-64 space-y-3 overflow-y-auto p-3 text-left">
         {groups.map(g => <div key={g.document}>
-          {groups.length > 1 && <p className="mb-1 truncate text-xs font-bold uppercase tracking-wide text-zinc-500">{g.document}</p>}
+          {groups.length > 1 && <p className={cn('mb-1 truncate text-xs font-bold text-zinc-500', g.readable ? 'text-sm text-zinc-700' : 'uppercase tracking-wide')}>{g.document}</p>}
           <ul className="space-y-0.5">
-            {g.sections.map(sec => {
-              const on = value.sections.includes(sec.ref); const full = !on && value.sections.length >= MAX_PICKED;
+            {g.sections.map((sec, idx) => {
+              const locked = covered.has(sec.ref); const on = locked || value.sections.includes(sec.ref); const full = !on && value.sections.length >= MAX_PICKED;
+              const children: { ref: string }[] = []; for (let k = idx + 1; k < g.sections.length && g.sections[k].level > sec.level; k++) children.push(g.sections[k]);
               return <li key={sec.ref} style={{ paddingLeft: `${(sec.level - 1) * 16}px` }}>
-                <label className={cn('flex cursor-pointer items-start gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-violet-50', full && 'cursor-not-allowed opacity-50')}>
-                  <input type="checkbox" checked={on} disabled={full} onChange={() => toggle(sec.ref, sec.title)} className="mt-0.5 size-4 shrink-0 accent-violet-600" />
+                <label className={cn('flex items-start gap-2.5 rounded-lg px-2 py-1.5 text-sm', locked ? 'cursor-default opacity-70' : 'cursor-pointer hover:bg-violet-50', full && 'cursor-not-allowed opacity-50')}>
+                  <input type="checkbox" checked={on} disabled={full || locked} title={locked ? 'Included because its parent topic is ticked' : undefined}
+                    onChange={() => toggle(sec.ref, sec.title, children)} className="mt-0.5 size-4 shrink-0 accent-violet-600" />
                   <span className="min-w-0 flex-1 break-words text-zinc-800">{sec.title}</span>
                   {sec.page && <span className="shrink-0 text-xs text-zinc-400">p. {sec.page}</span>}
                 </label>
@@ -112,7 +125,7 @@ export function TopicPicker({ id, value, onChange, disabled, outline, label = 'F
           </ul>
         </div>)}
       </div>
-      <p className="border-t border-zinc-100 px-3 py-2 text-xs text-zinc-500">{value.sections.length === 0 ? 'Nothing ticked: the whole module is used.' : `${value.sections.length} selected${value.sections.length >= MAX_PICKED ? ' (the most you can pick)' : ''}`}</p>
+      <p className="border-t border-zinc-100 px-3 py-2 text-xs text-zinc-500">{value.sections.length === 0 ? 'Nothing ticked: the whole module is used.' : `${inScope} ${inScope === 1 ? 'section' : 'sections'} in scope${value.sections.length >= MAX_PICKED ? ' (the most you can pick)' : ''}`}</p>
     </fieldset>}
     {selected === CUSTOM && <Input autoFocus aria-label="Your own topic" value={value.topic} maxLength={200} disabled={disabled} placeholder="e.g. a chapter or concept" onChange={e => onChange({ ...value, mode: 'topic', topic: e.target.value })} className="h-11 rounded-xl" />}
   </div>;

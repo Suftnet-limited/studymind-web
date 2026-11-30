@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { AIContentRenderer } from '@/components/shared/ai-content-renderer';
+import { withMathDelimiters } from '@/lib/math-delimiters';
 import { ErrorBox, LoadingBlock } from '@/components/learning/states';
 import { QTYPE_LABEL, studyMindAssessmentService, type AQuestion, type Assessment } from '@/services/studymind-assessments.service';
 import { errorText } from '../shared';
@@ -121,7 +122,7 @@ function Workspace({ a, onExit, onDone }: { a: Assessment; onExit: () => void; o
           </div>
           <div className="mt-4 rounded-2xl border border-[#ede9fd] bg-[#faf9ff] p-5 sm:p-7">
             <span className="inline-block rounded-full bg-[#f3f0ff] px-3 py-1 text-xs font-semibold text-[#7c3aed]">{q.topic}</span>
-            <div className="mt-3 text-[17px] font-semibold leading-relaxed text-[#111034]"><AIContentRenderer content={q.question} /></div>
+            <div className="mt-3 text-[17px] font-semibold leading-relaxed text-[#111034]"><AIContentRenderer content={withMathDelimiters(q.question)} /></div>
           </div>
           <div className="mt-5"><AnswerInput q={q} value={answers[q.id] ?? ''} onChange={v => change(q, v)} disabled={submit.isPending} /></div>
         </div>
@@ -194,7 +195,7 @@ function AnswerInput({ q, value, onChange, disabled }: { q: AQuestion; value: st
     {(q.options ?? []).map(o => { const on = value === o.id; return <label key={o.id} className={cn('flex cursor-pointer items-center gap-3 rounded-2xl border-2 bg-white p-3.5 text-[15px] text-[#111034] transition focus-within:ring-2 focus-within:ring-[#7c3aed]', on ? 'border-[#7c3aed] bg-[#faf9ff]' : 'border-[#e9e7f0] hover:border-[#c4b5fd]')}>
       <input type="radio" name={`q-${q.id}`} checked={on} disabled={disabled} onChange={() => onChange(o.id)} className="sr-only" />
       <span aria-hidden className={cn('flex size-[26px] shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold uppercase', on ? 'border-[#7c3aed] bg-[#f3f0ff] text-[#7c3aed]' : 'border-[#e9e7f0] text-zinc-400')}>{o.id}</span>
-      <span className="min-w-0"><AIContentRenderer inline content={o.text} /></span>
+      <span className="min-w-0"><AIContentRenderer inline content={withMathDelimiters(o.text)} /></span>
     </label>; })}
   </div>;
   const insert = (sym: string) => {
@@ -213,6 +214,6 @@ function AnswerInput({ q, value, onChange, disabled }: { q: AQuestion; value: st
       placeholder={q.qtype === 'exam_style' ? 'Write your working and answer…' : 'Write your answer…'}
       className="w-full resize-y rounded-xl border border-zinc-200 bg-white p-3 text-sm leading-relaxed text-zinc-900 outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-60" />
     <p className="mt-1 text-xs text-zinc-400">For formulas, use $x^2$ or \ce&#123;H2O&#125; and check the preview.</p>
-    {formatted && <div className="mt-2 rounded-xl border border-dashed border-zinc-200 bg-zinc-50 p-3 text-sm" data-testid="answer-preview"><p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-zinc-400">Preview</p><AIContentRenderer content={value} /></div>}
+    {formatted && <div className="mt-2 rounded-xl border border-dashed border-zinc-200 bg-zinc-50 p-3 text-sm" data-testid="answer-preview"><p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-zinc-400">Preview</p><AIContentRenderer content={withMathDelimiters(value)} /></div>}
   </div>;
 }

@@ -105,6 +105,8 @@ export default function CanonicalModulePage() {
 
   const canUploadClass = !!overview.data && !!moduleQuery.data && overview.data.user.id === moduleQuery.data.owner_id && roleCapabilities(overview.data.user.role).canUploadClass;
   const isOwner = !!overview.data && !!moduleQuery.data && overview.data.user.id === moduleQuery.data.owner_id;
+  // GCSE subject materials are managed by the teacher: students never get a delete control on them.
+  const canDeleteDocs = !(moduleQuery.data?.system_managed && !isOwner);
   // Use the short CIQ-XXXX code if present, fall back to UUID for modules created before auto-generation was added.
   // Only owners of class modules can share it; personal modules cannot be joined.
   const shareableCourseId = isOwner && moduleQuery.data?.access_type === 'class'
@@ -144,7 +146,7 @@ export default function CanonicalModulePage() {
           <div className="flex shrink-0 flex-col items-end gap-1 self-end sm:self-auto">
             <div className="flex items-center gap-3">
               <StatusBadge status={documentStatus(d)} />
-              {deletingDocId === d.id
+              {canDeleteDocs && (deletingDocId === d.id
                 ? <span className="flex items-center gap-2 text-xs text-zinc-500">
                     <span>Delete?</span>
                     <button onClick={() => deleteDoc.mutate(d.document_id ?? d.id)} disabled={deleteDoc.isPending} className="font-bold text-red-600 hover:text-red-800 disabled:opacity-50">Yes</button>
@@ -153,7 +155,7 @@ export default function CanonicalModulePage() {
                 : <button onClick={() => { setDeletingDocId(d.id); setDeleteDocError(null); }} aria-label="Delete document"
                     className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600 transition">
                     <Trash2 className="size-4" />
-                  </button>}
+                  </button>)}
             </div>
             {deleteDocError?.id === d.id && <p role="alert" className="text-xs text-red-600">{deleteDocError.msg}</p>}
           </div>
