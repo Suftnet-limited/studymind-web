@@ -31,7 +31,7 @@ async function answerAll(page: Page, total: number, opts: { upTo?: number } = {}
   for (let n = 1; n <= (opts.upTo ?? total); n++) {
     await expect(page.getByText(`Question ${n} of ${total}`)).toBeVisible();
     const q = page.getByTestId('assessment-question');
-    if (await q.getByRole('radio').count()) await q.getByRole('radio').nth(1).check();
+    if (await q.getByRole('radio').count()) await q.locator('label', { has: page.getByRole('radio') }).nth(1).click();
     else await q.getByRole('textbox').fill('good working: $x^2 = 4$ so $x = 2$');
     if (n < total) await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
