@@ -27,6 +27,7 @@ export function AssessmentTab({ moduleId }: { moduleId: string }) {
   const subject = overview.data?.subjects.find(s => s.module_id === moduleId);
   const refresh = () => { void cache.invalidateQueries({ queryKey: ['assessments', moduleId] }); void cache.invalidateQueries({ queryKey: ['gcse'] }); };
 
+  const setTier = useMutation({ mutationFn: studyMindGcseService.setTier, onSuccess: () => cache.invalidateQueries({ queryKey: ['gcse'] }) });
   const create = useMutation({
     mutationFn: (req: CreateAssessment) => studyMindAssessmentService.create(req),
     onSuccess: (a, req) => {
@@ -73,7 +74,7 @@ export function AssessmentTab({ moduleId }: { moduleId: string }) {
         ? 'fixed inset-0 z-50 bg-white lg:static lg:z-auto lg:max-h-[calc(100vh-3rem)] lg:overflow-hidden lg:rounded-2xl lg:border lg:border-zinc-200 lg:shadow-[0_8px_30px_rgba(76,29,149,0.05)]'
         : 'hidden lg:sticky lg:top-4 lg:flex lg:h-[calc(100vh-3rem)] lg:max-h-[760px] lg:flex-col lg:overflow-hidden lg:rounded-2xl lg:border lg:border-zinc-200 lg:bg-white lg:shadow-[0_8px_30px_rgba(76,29,149,0.05)]'}>
       <div className={drawer ? 'flex h-full flex-col lg:h-[calc(100vh-3rem)] lg:max-h-[760px]' : 'flex h-full min-h-0 flex-1 flex-col'}>
-        <CreatePanel moduleId={moduleId} subject={subject} tier={overview.data?.tier ?? null} busy={create.isPending} error={create.isError ? errorText(create.error, 'Unable to create the assessment') : ''}
+        <CreatePanel moduleId={moduleId} subject={subject} tier={overview.data?.tier ?? null} tierBusy={setTier.isPending} tierError={setTier.isError ? errorText(setTier.error, 'Unable to save your tier') : ''} onTier={t => setTier.mutate(t)} busy={create.isPending} error={create.isError ? errorText(create.error, 'Unable to create the assessment') : ''}
           onCreate={req => { setNotice(''); create.mutate(req); }} onClose={() => setDrawer(false)} />
       </div>
     </aside>

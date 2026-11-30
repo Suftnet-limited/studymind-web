@@ -176,10 +176,17 @@ test('combined and all-topics scopes, tier filtering and the time limit', async 
   test.skip(info.project.name !== 'desktop');
   test.setTimeout(120000);
   await enter(page, 'assess-scope');
-  // The tier selector no longer has a place in the UI (follow-up ticket), so set the tier through the API and reload.
-  expect((await page.request.put('/api/studymind/gcse/tier', { data: { tier: 'foundation' } })).ok()).toBe(true);
-  await page.reload();
+  // No tier chosen yet: both pills are unselected and a hint is shown. Choosing Foundation saves it and filters the topics.
+  const tierBox = page.getByTestId('assessment-tier');
+  await expect(tierBox).toContainText('Choose your tier so questions match your exam entry');
+  await expect(tierBox.getByRole('radio', { name: 'Foundation' })).toHaveAttribute('aria-checked', 'false');
+  await expect(create(page).getByLabel('Topic', { exact: true }).locator('option', { hasText: 'Surds and exact calculation' })).toHaveCount(1);   // Higher-only topic is listed while no tier is set
+  await tierBox.getByRole('radio', { name: 'Foundation' }).click();
+  await expect(tierBox.getByRole('radio', { name: 'Foundation' })).toHaveAttribute('aria-checked', 'true');
+  await expect(tierBox).not.toContainText('Choose your tier');
+  await page.reload();                                   // the choice is saved on the student's profile
   await page.getByRole('tab', { name: 'Assessment' }).click();
+  await expect(page.getByTestId('assessment-tier').getByRole('radio', { name: 'Foundation' })).toHaveAttribute('aria-checked', 'true');
 
   // Foundation students never see Higher-only topics in any scope
   await expect(create(page).getByLabel('Topic', { exact: true }).locator('option', { hasText: 'Surds and exact calculation' })).toHaveCount(0);
@@ -242,8 +249,9 @@ test('chapter picker: readable names, no teacher-only sections, and a ticked par
   const chem = modules.find((m: { title: string }) => m.title === 'GCSE Chemistry');
   await page.goto(`/my-learning/modules/${chem.id}`);
   await page.getByRole('tab', { name: 'Quiz' }).click();
-  const picker = page.locator('#quiz-topic');
-  await expect(picker).toBeVisible();
+  // The field is a plain text box until the chapter outline has loaded, then becomes the dropdown.
+  const picker = page.locator('select#quiz-topic');
+  await expect(picker).toBeVisible({ timeout: 20000 });
   await picker.selectOption({ label: 'Choose chapters…' });
   const list = page.getByRole('group', { name: 'Chapters to cover' });
   await expect(list).toBeVisible();
