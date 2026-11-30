@@ -12,42 +12,20 @@ import { ShareCourseCode } from '@/components/learning/share-course-code';
 import { SideCard, ToolLayout, ToolPanel, btnPrimary } from '@/components/learning/ai/layout';
 import { StudyTools } from '@/components/learning/ai/study-tools';
 import { EmptyState, ErrorBox, LoadingBlock, StatusBadge } from '@/components/learning/states';
+import { indexFailMessage } from '@/lib/index-failure';
 import { Modal } from '@/components/ui/modal';
 import { cn } from '@/lib/utils';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong');
 
 /** Inline component that shows a smart indexing-failure message based on the file extension. */
-function IndexFailNote({ filename, alert: isAlert }: { filename?: string; alert?: boolean }) {
-  const { short, detail } = indexFailMessage(filename);
+function IndexFailNote({ filename, reason, alert: isAlert }: { filename?: string; reason?: string | null; alert?: boolean }) {
+  const { short, detail } = indexFailMessage(filename, reason);
   return <p role={isAlert ? 'alert' : undefined} className="mt-1 text-xs text-red-700">
     <span className="font-semibold">{short}.</span> {detail}
   </p>;
 }
 
-/** Returns a user-friendly explanation when a document fails to index, based on the file extension. */
-function indexFailMessage(filename?: string): { short: string; detail: string } {
-  const ext = (filename ?? '').split('.').pop()?.toLowerCase() ?? '';
-  if (['ppt', 'pptx', 'key'].includes(ext))
-    return {
-      short: 'Slide deck detected',
-      detail: 'PowerPoint and Keynote files cannot be indexed directly. Open the file, export it as a PDF with "Document structure tags for accessibility" enabled, then upload the exported PDF.',
-    };
-  if (ext === 'pdf')
-    return {
-      short: 'Image-based PDF detected',
-      detail: 'This PDF appears to contain images rather than selectable text (common with exported slide decks or scanned documents). Try re-exporting from PowerPoint with accessibility tags, or copy the content into a Word document (.docx) and upload that instead.',
-    };
-  if (ext === 'txt')
-    return {
-      short: 'Plain text file could not be indexed',
-      detail: 'Try saving the file as a Word document (.docx) or Markdown (.md) file and uploading again. If you copied the content from another source, paste it directly into a Word document and save it as .docx.',
-    };
-  return {
-    short: 'Could not index this file',
-    detail: 'Check that it is a readable, unprotected document and not a scanned image, then upload it again.',
-  };
-}
 const POLL_MS = 5000;
 // A stable, friendly tint for the module's icon tile (chosen from the title so it does not change between visits).
 const TONES = [
@@ -138,7 +116,7 @@ export default function CanonicalModulePage() {
             <div className="min-w-0">
               <p className="break-words font-semibold text-[#111034]">{d.filename || d.original_filename || 'Study material'}</p>
               {d.visibility && <p className="text-xs text-zinc-500">{d.visibility === 'personal' ? 'Personal note · only you can see it' : 'Class material · visible to the class'}</p>}
-              {documentStatus(d) === 'failed' && <IndexFailNote filename={d.filename || d.original_filename} />}
+              {documentStatus(d) === 'failed' && <IndexFailNote filename={d.filename || d.original_filename} reason={d.index_error} />}
             </div>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1 self-end sm:self-auto">
@@ -172,7 +150,7 @@ export default function CanonicalModulePage() {
         {fileError && <ErrorBox message={fileError} />}
         {upload.isError && <ErrorBox message={message(upload.error)} />}
         {upload.isSuccess && (documentStatus(upload.data) === 'failed'
-          ? <IndexFailNote filename={upload.data?.filename ?? file?.name} alert />
+          ? <IndexFailNote filename={upload.data?.filename ?? file?.name} reason={upload.data?.error_code} alert />
           : documentStatus(upload.data) === 'indexed'
             ? <p role="status" className="text-sm text-green-700">Uploaded and indexed. It is ready to use.</p>
             : <p role="status" className="text-sm text-green-700">Uploaded. Indexing has started and this list updates automatically.</p>)}
