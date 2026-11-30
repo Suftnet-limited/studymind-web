@@ -21,8 +21,8 @@ const Chevron = () => <ChevronDown aria-hidden className="pointer-events-none ab
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 /** The "Create Assessment" form. Topics come from the module's real curriculum, already limited to the student's tier. */
-export function CreatePanel({ moduleId, subject, tier, busy, error, onCreate, onClose }: {
-  moduleId: string; subject: GcseSubject; tier: string | null; busy: boolean; error: string; onCreate: (req: CreateAssessment) => void; onClose?: () => void;
+export function CreatePanel({ moduleId, subject, tier, tierBusy = false, tierError = '', busy, error, onTier, onCreate, onClose }: {
+  moduleId: string; subject: GcseSubject; tier: string | null; tierBusy?: boolean; tierError?: string; busy: boolean; error: string; onTier: (tier: 'foundation' | 'higher') => void; onCreate: (req: CreateAssessment) => void; onClose?: () => void;
 }) {
   const topics = useMemo(() => subject.areas.flatMap(a => a.topics).filter(t => t.in_tier), [subject]);
   const [scope, setScope] = useState<Scope>('single');
@@ -34,6 +34,13 @@ export function CreatePanel({ moduleId, subject, tier, busy, error, onCreate, on
   const [mode, setMode] = useState<Mode>('now');
   const [when, setWhen] = useState(() => localInput(new Date(Date.now() + 24 * 3600 * 1000)));
   const requestId = useRef(newRequestId());   // a retry of the same form reuses it, so one click can never make two assessments
+
+  // Changing tier can hide topics that were already picked: forget those.
+  useEffect(() => {
+    const ok = new Set(topics.map(t => t.id));
+    setSingle(cur => (cur && !ok.has(cur) ? '' : cur));
+    setCombined(cur => (cur.every(id => ok.has(id)) ? cur : cur.filter(id => ok.has(id))));
+  }, [topics]);
 
   const topicIds = scope === 'single' ? (single ? [single] : []) : scope === 'combined' ? combined : [];
   const whenOk = mode !== 'scheduled' || new Date(when).getTime() > Date.now();
@@ -58,6 +65,17 @@ export function CreatePanel({ moduleId, subject, tier, busy, error, onCreate, on
     </div>
 
     <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5" data-testid="assessment-create-scroll">
+      <fieldset disabled={busy || tierBusy} className="space-y-2" data-testid="assessment-tier">
+        <legend className="mb-2 text-sm font-semibold text-[#111034]">Your tier</legend>
+        <div role="radiogroup" aria-label="Your tier" className="flex gap-2">
+          {(['foundation', 'higher'] as const).map(t => <button key={t} type="button" role="radio" aria-checked={tier === t} onClick={() => tier !== t && onTier(t)}
+            className={cn('h-9 rounded-full border px-4 text-sm! font-semibold! transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-60',
+              tier === t ? 'border-violet-600 bg-violet-600 text-white' : 'border-zinc-300 bg-white text-zinc-700 hover:border-violet-300')}>{t === 'foundation' ? 'Foundation' : 'Higher'}</button>)}
+        </div>
+        {!tier && <p className="text-xs text-zinc-500">Choose your tier so questions match your exam entry.</p>}
+        {tierError && <p role="alert" className="text-xs text-red-600">{tierError}</p>}
+      </fieldset>
+
       <fieldset disabled={busy} className="space-y-3">
         <legend className="mb-2 text-sm font-semibold text-[#111034]">Topic scope</legend>
         <div role="radiogroup" aria-label="Topic scope" className="grid grid-cols-3 gap-1 rounded-xl border border-zinc-200 p-1">
