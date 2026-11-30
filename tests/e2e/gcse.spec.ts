@@ -12,7 +12,7 @@ test.skip(mode !== 'on' && mode !== 'off', 'set E2E_GCSE=on or off');
 test.describe('GCSE enabled', () => {
   test.skip(mode !== 'on', 'flag is off');
 
-  test('GCSE Student sign-up enrols the student and hides Create module / Join course', async ({ page, request }) => {
+  test('GCSE Student sign-up enrols the student; personal modules stay available but Join course is hidden', async ({ page, request }) => {
     const config = await (await request.get('/api/studymind/auth/config')).json();
     expect(config.gcse_enabled).toBe(true);
 
@@ -26,7 +26,7 @@ test.describe('GCSE enabled', () => {
     await page.waitForURL(url => url.pathname === '/my-learning');
 
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-    await expect(page.getByText('Create a module')).toHaveCount(0);
+    await expect(page.getByText('Create a module').first()).toBeVisible();
     await expect(page.getByText('Join a course')).toHaveCount(0);
     const overview = await (await page.request.get('/api/studymind/learning-overview')).json();
     expect(overview.user.role).toBe('student');

@@ -208,8 +208,8 @@ export default function CanonicalModulePage() {
           </span>
           {updated && <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-4 text-zinc-400" aria-hidden />Updated {updated}</span>}
           {documents.data && <span className="inline-flex items-center gap-1.5"><Files className="size-4 text-zinc-400" aria-hidden />{docs.length} {docs.length === 1 ? 'material' : 'materials'}</span>}
-          {/* Leave course — only for enrolled students, not owners */}
-          {!isOwner && moduleQuery.data?.access_type === 'class' && (
+          {/* Leave course — only for enrolled students, not owners, and never for Ciquis-managed modules (the GCSE subjects) */}
+          {!isOwner && moduleQuery.data?.access_type === 'class' && !moduleQuery.data.system_managed && (
             !leaveConfirm ? (
               <button onClick={() => setLeaveConfirm(true)}
                 className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 transition">
