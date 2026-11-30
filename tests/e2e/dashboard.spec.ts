@@ -108,11 +108,10 @@ test('dashboard: opening a module and the actions menu', async ({ page, baseURL 
   desktopOnly(info);
   const { cls } = await learner(baseURL!, page, ['Notes']);
   const row = table(page).getByRole('row').filter({ hasText: 'Introduction to Biology' });
-  await row.getByRole('button', { name: 'Actions for Introduction to Biology' }).click();
-  const menu = page.getByRole('menu', { name: 'Introduction to Biology actions' });
-  await expect(menu.getByRole('menuitem', { name: 'Open module' })).toBeFocused();
-  await expect(menu.getByRole('menuitem', { name: 'Copy Course ID' }), 'learners cannot share a class').toHaveCount(0);
-  await page.keyboard.press('Escape'); await expect(menu).toHaveCount(0);
+  // Row actions are icon buttons (no menu any more): View module for everyone, Copy Course ID only for the owner, Leave course for enrolled students.
+  await expect(row.getByRole('link', { name: 'View module' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Copy Course ID' }), 'learners cannot share a class').toHaveCount(0);
+  await expect(row.getByRole('button', { name: 'Leave course' })).toBeVisible();
   await row.getByRole('link', { name: 'Introduction to Biology' }).click();
   await expect(page).toHaveURL(new RegExp(`/my-learning/modules/${cls.id}$`));
 });
@@ -128,10 +127,10 @@ test('dashboard: a lecturer sees class totals, one table, and can copy a Course 
   await expect(tile(page, 'Materials')).toContainText('0');
   await expect(page.getByRole('heading', { name: 'Join a course' })).toHaveCount(0);
   await expect(typeBadge(page, 'Class')).toContainText('1');
-  await table(page).getByRole('button', { name: 'Actions for Physics 201 (E2E)' }).first().click();
-  await page.getByRole('menuitem', { name: 'Copy Course ID' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Course ID copied' })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(cls.id);
+  const row = table(page).getByRole('row').filter({ hasText: 'Physics 201 (E2E)' });
+  await row.getByRole('button', { name: 'Copy Course ID' }).click();
+  await expect(row.getByRole('button', { name: 'Copied!' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(cls.course_code ?? cls.id);          // the short CIQ-XXXX code, or the id for older modules
 });
 
 test('dashboard: search, sorting and paging in the one table', async ({ page, baseURL }, info) => {
@@ -171,7 +170,8 @@ test('dashboard: creating and joining still work from the cards, and the new mod
   await expect(tile(page, 'Owned modules')).toContainText('1');
   const extra = await apiCreateClass(lecturer.ctx, 'History 110');
   await page.getByLabel('Course ID').fill(extra.id);
-  await page.getByRole('button', { name: 'Join course' }).click();
+  await page.getByRole('button', { name: 'Find course' }).click();      // joining is two steps: look up and confirm, then join
+  await page.getByRole('button', { name: /^Join "/ }).click();
   await expect(page.getByText('It now appears in My modules')).toBeVisible();
   await expect(table(page).getByRole('link', { name: 'History 110' })).toBeVisible();
   await expect(tile(page, 'Enrolled modules')).toContainText('3');
