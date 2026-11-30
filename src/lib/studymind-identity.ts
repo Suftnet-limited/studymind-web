@@ -5,7 +5,7 @@ const base = (process.env.STUDYMIND_AI_BASE_URL || 'https://api.aismartlearner.c
 const accessCookie = 'studymind_ai_access';
 const refreshCookie = 'studymind_ai_refresh';
 
-export type CanonicalUser = { id: string; email: string; full_name: string; role: string };
+export type CanonicalUser = { id: string; email: string; full_name: string; role: string; learning_profile?: { type: string } | null };
 export type LearningOverview = { user: CanonicalUser; modules: { owned: number; enrolled: number } };
 type TokenResponse = { access_token: string; refresh_token: string; expires_in: number };
 

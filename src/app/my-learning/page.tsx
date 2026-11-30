@@ -62,7 +62,7 @@ export default function MyLearningPage() {
   const modules = useQuery({ queryKey: ['canonical', 'modules'], queryFn: studyMindModulesService.list, enabled: overview.isSuccess, retry: false });
   const signedOut = overview.error instanceof ApiError && overview.error.status === 401;
   const user = overview.data?.user;
-  const caps = roleCapabilities(user?.role ?? '');
+  const caps = roleCapabilities(user?.role ?? '', user?.learning_profile);
   const owned = (modules.data ?? []).filter(m => m.owner_id === user?.id);
   const enrolled = (modules.data ?? []).filter(m => m.owner_id !== user?.id);
 

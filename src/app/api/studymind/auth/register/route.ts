@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { aiIdentityRequest, setAiTokens } from '@/lib/studymind-identity';
 import { apiDetail } from '@/lib/studymind-validation.mjs';
 import { verifyRecaptcha } from '@/lib/recaptcha';
+import { parseRegistrationProfile } from '@/lib/gcse';
 export const runtime = 'nodejs';
 
 export async function POST(request: Request) {
@@ -17,9 +18,12 @@ export async function POST(request: Request) {
   if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 320 || full_name.length < 2 || full_name.length > 120 ||
       password.length < 12 || password.length > 128 || !['student', 'lecturer', 'self_learner'].includes(String(role)))
     return NextResponse.json({ error: 'Invalid registration details' }, { status: 400 });
+  const profile = parseRegistrationProfile(input.learning_profile, role, email);
+  if (!profile.ok) return NextResponse.json({ error: profile.error }, { status: profile.status });
   try {
     const upstream = await aiIdentityRequest('/api/auth/register', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, full_name, password, role }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, full_name, password, role, ...(profile.learning_profile ? { learning_profile: profile.learning_profile } : {}) }),
     });
     if (!upstream.ok) {
       const data = await upstream.json().catch(() => ({}));
