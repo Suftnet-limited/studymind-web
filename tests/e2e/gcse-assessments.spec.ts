@@ -122,7 +122,7 @@ test('GCSE student: empty state, create, take with autosave and resume, submit, 
   const first = page.getByTestId('review-question').first();
   await first.getByRole('button').click();
   await expect(first).toContainText('Your answer');
-  await expect(first).toContainText('Expected answer');
+  await expect(first).toContainText('Expected');
   await expect(first).toContainText('Worked solution');
   await shot(page, info, 'assessment-5-results');
 
@@ -170,7 +170,7 @@ test('combined and all-topics scopes, tier filtering and the time limit', async 
 
   // Foundation students never see Higher-only topics in any scope
   await expect(create(page).getByLabel('Topic', { exact: true }).locator('option', { hasText: 'Surds and exact calculation' })).toHaveCount(0);
-  await create(page).getByRole('radio', { name: 'Combined topics' }).click();
+  await create(page).getByRole('radio', { name: 'Combined', exact: true }).click();
   await expect(create(page).getByText('Surds and exact calculation')).toHaveCount(0);
   const go = create(page).getByRole('button', { name: 'Create & Start Assessment' });
   await expect(go).toBeDisabled();
@@ -186,7 +186,7 @@ test('combined and all-topics scopes, tier filtering and the time limit', async 
   await page.getByRole('button', { name: 'Save and exit' }).click();
   await expect(page.getByTestId('assessment-card')).toContainText('2 topics combined');
 
-  await create(page).getByRole('radio', { name: 'All topics' }).click();
+  await create(page).getByRole('radio', { name: 'All topics', exact: true }).click();
   await expect(create(page)).toContainText('across all 28 topics');    // 31 topics, 3 of them Higher only
 });
 

@@ -43,7 +43,7 @@ function Empty() {
 function Card({ a, busy, onOpen, onDelete }: { a: AssessmentSummary; busy: boolean; onOpen: () => void; onDelete: () => void }) {
   const st = STATUS[a.status];
   const [confirm, setConfirm] = useState(false);
-  const pct = a.question_count ? Math.round((a.answered / a.question_count) * 100) : 0;
+  const pct = a.status === 'completed' ? Math.round(a.score ?? 0) : a.question_count ? Math.round((a.answered / a.question_count) * 100) : 0;   // completed: the score; otherwise how much is answered
   return <li data-testid="assessment-card" data-status={a.status} className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_8px_30px_rgba(76,29,149,0.04)]">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
@@ -63,12 +63,13 @@ function Card({ a, busy, onOpen, onDelete }: { a: AssessmentSummary; busy: boole
         <span>{a.status === 'completed' ? `${marks(a.marks_awarded)} / ${a.marks_available} marks` : `${a.answered} of ${a.question_count} answered`}</span>
         {a.status === 'completed' && a.score !== null && <span className="text-sm font-bold text-[#111034]" data-testid="assessment-card-score">{Math.round(a.score)}%</span>}
       </div>
-      <div role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={a.status === 'completed' ? 100 : pct} className="mt-1.5 h-2 overflow-hidden rounded-full bg-zinc-100">
-        <div className={cn('h-full rounded-full', a.status === 'completed' ? 'bg-emerald-500' : 'bg-violet-600')} style={{ width: `${a.status === 'completed' ? 100 : pct}%` }} />
+      <div role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="mt-1.5 h-1 overflow-hidden rounded-full bg-zinc-100">
+        <div className={cn('h-full rounded-full', a.status === 'completed' ? 'bg-emerald-500' : 'bg-violet-600')} style={{ width: `${pct}%` }} />
       </div>
     </div>}
     <div className="mt-4 flex flex-wrap items-center gap-2">
-      <button type="button" onClick={onOpen} disabled={busy} className="inline-flex h-10 min-w-28 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 text-sm! font-semibold! text-white hover:bg-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-60">
+      <button type="button" onClick={onOpen} disabled={busy} className={cn('inline-flex h-10 min-w-28 items-center justify-center gap-2 rounded-xl px-4 text-sm! font-semibold! focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-60',
+          a.status === 'completed' ? 'border border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-50' : 'bg-violet-600 text-white hover:bg-violet-700')}>
         {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}{st.cta}</button>
       {confirm ? <>
         <span className="text-xs text-zinc-600">Delete this assessment?</span>
