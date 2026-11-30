@@ -5,7 +5,7 @@ import { studyMindAiService } from '@/services/studymind-ai.service';
 import type { ChatSessionSummary, Citation, Complexity, Scope } from '@/lib/learning-ai.mjs';
 import { initialsOf } from '@/lib/initials';
 import { AIContentRenderer } from '@/components/shared/ai-content-renderer';
-import { NO_FOCUS, TopicPicker, chatFocus, clock, errorText, iconTone, when, type Focus } from './shared';
+import { NO_FOCUS, TopicPicker, chatFocus, clock, errorText, iconTone, when, type Focus, usePreset, type Preset } from './shared';
 import type { Outline } from '@/lib/learning-ai.mjs';
 import { SideCard, ToolLayout, btnOutline } from './layout';
 import { cn } from '@/lib/utils';
@@ -48,7 +48,7 @@ function SourcePicker({ scope, setScope, disabled }: { scope: Scope; setScope: (
  * Chat: a conversation grounded in the module's materials (with citations), plus the caller's own recent chats for this module.
  * History is private to the signed-in user and scoped to this module (the server enforces both).
  */
-export function ChatTab({ moduleId, hasMaterials, userName, outline, onOpenTool }: { moduleId: string; hasMaterials: boolean; userName: string; outline: Outline | null; onOpenTool: (tool: OpenTool) => void }) {
+export function ChatTab({ moduleId, hasMaterials, userName, outline, onOpenTool, preset }: { moduleId: string; hasMaterials: boolean; userName: string; outline: Outline | null; onOpenTool: (tool: OpenTool) => void; preset?: Preset }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [input, setInput] = useState('');
@@ -56,6 +56,7 @@ export function ChatTab({ moduleId, hasMaterials, userName, outline, onOpenTool 
   const [complexity, setComplexity] = useState<Complexity>('normal');
   const [scope, setScope] = useState<Scope>('everything');
   const [focus, setFocus] = useState<Focus>(NO_FOCUS);
+  usePreset(preset, 'chat', p => { setFocus({ ...NO_FOCUS, mode: 'topic', topic: p.topic }); setInput(p.message ?? ''); });
   const [chats, setChats] = useState<ChatSessionSummary[] | null>(null);
   const [chatsError, setChatsError] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
