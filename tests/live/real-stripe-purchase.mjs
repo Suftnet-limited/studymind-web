@@ -53,7 +53,7 @@ for (const scenario of scenarios) {
     check(/cs_test_/.test(page.url()), 'Checkout Session is a TEST session (cs_test_)');
     await page.waitForLoadState('networkidle').catch(() => {}); await sleep(2500);
     const body = await page.locator('body').innerText();
-    check(/3\.99/.test(body), 'Stripe shows £3.99');
+    check(/£20(\.00)?\b/.test(body), 'Stripe shows £20');
     check(rows(me.id) === 0, 'no access before payment');
     if (scenario === 'good') {
       await fillCard(page, '4242424242424242');

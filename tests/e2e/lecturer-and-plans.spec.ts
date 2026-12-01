@@ -56,7 +56,7 @@ test('plans page: informational pricing, no purchase flow, free allowances from 
   await page.goto('/my-learning/plans');
   await expect(page.getByRole('heading', { name: 'Choose your plan' })).toBeVisible();
   await expect(page.getByRole('note')).toContainText('Pricing preview');
-  await expect(page.getByText('£3.99')).toBeVisible();
+  await expect(page.getByText('£20')).toBeVisible();
   await expect(page.getByText('for 28 days')).toBeVisible();
   for (const text of ['10', '2', '1', '200', '30', '15']) await expect(page.getByRole('region', { name: 'Plans' }).getByText(text, { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Coming soon — purchases are not available yet.')).toBeVisible();

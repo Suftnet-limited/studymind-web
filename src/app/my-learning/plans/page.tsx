@@ -110,7 +110,7 @@ export default function PlansPage() {
             {plus && purchaseAvailable && currentPlan === 'free' && <>
               <button type="button" data-testid="buy-plus" onClick={() => checkout.mutate()} disabled={checkout.isPending || checkout.isSuccess}
                 className="w-full rounded-2xl bg-violet-700 px-5 py-3.5 text-base font-bold text-white shadow-sm hover:bg-violet-800 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2">
-                {checkout.isPending || checkout.isSuccess ? 'Opening secure checkout…' : 'Get Plus — £3.99'}
+                {checkout.isPending || checkout.isSuccess ? 'Opening secure checkout…' : 'Get Plus — £20'}
               </button>
               {checkoutError && <p role="alert" data-testid="checkout-error" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
                 {checkoutError.status === 401 ? <>Your session needs refreshing. <Link href="/my-learning" className="font-semibold underline">Sign in again</Link> to continue.</> : checkoutError.message}

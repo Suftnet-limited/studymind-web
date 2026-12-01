@@ -20,6 +20,6 @@ try {
   const bal = await get('/v1/balance');
   out(bal.status === 200 && bal.body.livemode === false, 'Stripe confirms this key is TEST mode (balance.livemode === false)', `HTTP ${bal.status}`);
   if (price) { const p = await get(`/v1/prices/${price}`); out(p.status === 200 && p.body.livemode === false, 'price exists in the test environment', `HTTP ${p.status}`);
-    if (p.status === 200) out(p.body.unit_amount === 399 && p.body.currency === 'gbp', 'price is GBP 3.99', `${p.body.currency} ${p.body.unit_amount}`); }
+    if (p.status === 200) out(p.body.unit_amount === 2000 && p.body.currency === 'gbp', 'price is GBP 20.00', `${p.body.currency} ${p.body.unit_amount}`); }
 } catch (e) { out(false, 'could not reach Stripe', String(e.message).slice(0, 80)); }
 process.exit(bad ? 1 : 0);
