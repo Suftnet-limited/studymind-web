@@ -20,7 +20,7 @@ const BASE_TABS = [
 ] as const;
 const OWNER_CLASS_TABS = [...BASE_TABS, { id: 'students', label: 'Enrollment' }] as const;
 const GCSE_TABS = [
-  { id: 'chat', label: 'Chat' }, { id: 'quiz', label: 'Quiz' },
+  { id: 'documents', label: 'Documents' }, { id: 'chat', label: 'Chat' }, { id: 'quiz', label: 'Quiz' },
   { id: 'flashcards', label: 'Flashcards' }, { id: 'summary', label: 'Summary' }, { id: 'assessment', label: 'Assessment' },
 ] as const;
 type TabId = (typeof OWNER_CLASS_TABS)[number]['id'] | (typeof GCSE_TABS)[number]['id'];
@@ -31,7 +31,7 @@ type TabId = (typeof OWNER_CLASS_TABS)[number]['id'] | (typeof GCSE_TABS)[number
  */
 export function StudyTools({ moduleId, moduleTitle, hasMaterials, documents, userName, isOwner = false, isClassModule = false, ownerId = '', gcse = false }: { moduleId: string; moduleTitle?: string; hasMaterials: boolean; documents: ReactNode; userName: string; isOwner?: boolean; isClassModule?: boolean; ownerId?: string; gcse?: boolean }) {
   const showStudents = isOwner && isClassModule;
-  // GCSE students get Chat, Quiz, Flashcards, Summary and Assessment and open on Chat. The class materials are managed by the teacher, so there is no Documents tab and no Assignments; every other module is unchanged.
+  // GCSE students get Chat, Quiz, Flashcards, Summary and Assessment and open on Chat. Documents is back, but the page lists only their own notes (the shared class materials are managed by the teacher). No Assignments tab; every other module is unchanged.
   const TABS: readonly { id: TabId; label: string }[] = gcse && !isOwner ? GCSE_TABS : showStudents ? OWNER_CLASS_TABS : BASE_TABS;
   const [picked, setPicked] = useState<TabId | null>(null);
   const tab: TabId = picked ?? 'chat';
@@ -65,7 +65,7 @@ export function StudyTools({ moduleId, moduleTitle, hasMaterials, documents, use
         className={cn('relative -mb-px shrink-0 grow whitespace-nowrap rounded-t-xl px-3 py-2.5 text-center font-semibold! transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 text-[length:13px]! sm:grow-0 sm:px-5 sm:text-[15px]!',
           tab === t.id ? 'bg-violet-50 text-violet-700 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-violet-600' : 'text-zinc-600 hover:bg-zinc-50 hover:text-violet-700')}>{t.label}</button>)}
     </div>
-    {!(gcse && !isOwner) && <div id="ai-panel-documents" role="tabpanel" aria-labelledby="ai-tab-documents" hidden={tab !== 'documents'}>{documents}</div>}
+    <div id="ai-panel-documents" role="tabpanel" aria-labelledby="ai-tab-documents" hidden={tab !== 'documents'}>{documents}</div>
     <div id="ai-panel-chat" role="tabpanel" aria-labelledby="ai-tab-chat" hidden={tab !== 'chat'}><ChatTab moduleId={moduleId} hasMaterials={hasMaterials} userName={userName} outline={outline} preset={preset}
       onOpenTool={(t) => { setPicked(t); document.getElementById(`ai-tab-${t}`)?.focus(); }} /></div>
     <div id="ai-panel-quiz" role="tabpanel" aria-labelledby="ai-tab-quiz" hidden={tab !== 'quiz'}><QuizTab moduleId={moduleId} outline={outline} preset={preset} /></div>

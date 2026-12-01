@@ -105,14 +105,17 @@ export default function CanonicalModulePage() {
 
   const canUploadClass = !!overview.data && !!moduleQuery.data && overview.data.user.id === moduleQuery.data.owner_id && roleCapabilities(overview.data.user.role).canUploadClass;
   const isOwner = !!overview.data && !!moduleQuery.data && overview.data.user.id === moduleQuery.data.owner_id;
-  // GCSE subject materials are managed by the teacher: students never get a delete control on them.
-  const canDeleteDocs = !(moduleQuery.data?.system_managed && !isOwner);
   // Use the short CIQ-XXXX code if present, fall back to UUID for modules created before auto-generation was added.
   // Only owners of class modules can share it; personal modules cannot be joined.
   const shareableCourseId = isOwner && moduleQuery.data?.access_type === 'class'
     ? (moduleQuery.data.course_code ?? moduleQuery.data.id)
     : null;
   const docs = documents.data ?? [];
+  // GCSE subject materials are managed by the teacher: a GCSE student sees and can delete only their own (personal) notes.
+  // Personal notes are only ever returned to the student who uploaded them, so `visibility === 'personal'` means "mine".
+  const gcseStudent = !!moduleQuery.data?.system_managed && !isOwner;
+  const shownDocs = gcseStudent ? docs.filter(d => d.visibility === 'personal') : docs;
+  const canDeleteDoc = (d: { visibility?: string }) => !gcseStudent || d.visibility === 'personal';
   const indexed = docs.filter(d => documentStatus(d) === 'indexed').length;
   const indexing = docs.filter(d => documentStatus(d) === 'processing').length;
   const authError = moduleQuery.error instanceof ApiError && moduleQuery.error.status === 401;
@@ -129,12 +132,14 @@ export default function CanonicalModulePage() {
 
   const documentsPanel = <ToolLayout
     main={<ToolPanel icon={<Files className="size-5" />} title="Materials"
-      subtitle={docs.length > 0 ? `${docs.length} ${docs.length === 1 ? 'file' : 'files'} · ${indexed} indexed${indexing > 0 ? ` · ${indexing} indexing…` : ''}` : 'Everything the AI tools can use in this module.'}>
+      subtitle={shownDocs.length > 0 ? `${shownDocs.length} ${shownDocs.length === 1 ? 'file' : 'files'} · ${shownDocs.filter(d => documentStatus(d) === 'indexed').length} indexed${indexing > 0 ? ` · ${indexing} indexing…` : ''}` : 'Everything the AI tools can use in this module.'}>
       {documents.isLoading && <LoadingBlock label="Loading materials…" rows={2} />}
       {documents.isError && <ErrorBox message={message(documents.error)} onRetry={() => documents.refetch()} />}
-      {documents.data?.length === 0 && <EmptyState title="No materials yet">Upload a document to start building this module.</EmptyState>}
+      {documents.data && shownDocs.length === 0 && (gcseStudent
+        ? <EmptyState title="No notes of your own yet">The subject materials are shared by your tutor and already power Chat, Quiz, Flashcards and Summary. Upload a document here to add your own notes.</EmptyState>
+        : <EmptyState title="No materials yet">Upload a document to start building this module.</EmptyState>)}
       <ul className="space-y-3">
-        {documents.data?.map(d => <li key={d.id} className="flex flex-col-reverse gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:flex-row sm:items-start sm:justify-between">
+        {shownDocs.map(d => <li key={d.id} className="flex flex-col-reverse gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600" aria-hidden><FileText className="size-5" /></span>
             <div className="min-w-0">
@@ -146,7 +151,7 @@ export default function CanonicalModulePage() {
           <div className="flex shrink-0 flex-col items-end gap-1 self-end sm:self-auto">
             <div className="flex items-center gap-3">
               <StatusBadge status={documentStatus(d)} />
-              {canDeleteDocs && (deletingDocId === d.id
+              {canDeleteDoc(d) && (deletingDocId === d.id
                 ? <span className="flex items-center gap-2 text-xs text-zinc-500">
                     <span>Delete?</span>
                     <button onClick={() => deleteDoc.mutate(d.document_id ?? d.id)} disabled={deleteDoc.isPending} className="font-bold text-red-600 hover:text-red-800 disabled:opacity-50">Yes</button>
@@ -209,7 +214,7 @@ export default function CanonicalModulePage() {
             {moduleQuery.data.status !== 'active' && <span className="rounded-full bg-amber-50 px-2.5 py-1 capitalize text-amber-700">{moduleQuery.data.status}</span>}
           </span>
           {updated && <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-4 text-zinc-400" aria-hidden />Updated {updated}</span>}
-          {documents.data && <span className="inline-flex items-center gap-1.5"><Files className="size-4 text-zinc-400" aria-hidden />{docs.length} {docs.length === 1 ? 'material' : 'materials'}</span>}
+          {documents.data && <span className="inline-flex items-center gap-1.5"><Files className="size-4 text-zinc-400" aria-hidden />{shownDocs.length} {shownDocs.length === 1 ? 'material' : 'materials'}</span>}
           {/* Leave course — only for enrolled students, not owners, and never for Ciquis-managed modules (the GCSE subjects) */}
           {!isOwner && moduleQuery.data?.access_type === 'class' && !moduleQuery.data.system_managed && (
             !leaveConfirm ? (
