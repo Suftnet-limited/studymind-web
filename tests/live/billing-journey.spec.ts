@@ -65,11 +65,11 @@ test('free user buys StudyMind Plus: checkout, signed webhook, 28-day entitlemen
   await expect(page.getByRole('note')).toContainText('Test payments only');
   await expect(page.getByTestId('plan-free')).toContainText('Free');
   await expectAllowance(page, 'AI chats', 'aria-valuenow', '10');
-  await expect(page.getByTestId('buy-plus')).toHaveText('Get Plus — £3.99');
+  await expect(page.getByTestId('buy-plus')).toHaveText('Get Plus — £20');
   await expect(page.getByText('Coming soon')).toHaveCount(0);
 
   const sid = await startPurchase(page);
-  await expect(page.getByText('£3.99')).toBeVisible();                            // the stand-in Checkout shows the fixed price
+  await expect(page.getByText('£20')).toBeVisible();                            // the stand-in Checkout shows the fixed price
   const created = (await sessionsLog()).find((s) => s.id === sid)!;
   expect(created.client_reference_id).toBe(me.id);                                // identity comes from the session, not the browser
   expect(entitlementRows(me.id), 'no access before payment').toBe(0);

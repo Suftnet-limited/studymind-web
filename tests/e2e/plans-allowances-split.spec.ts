@@ -18,7 +18,7 @@ test('two screens: Plans and AI access have their own URLs, headings and nav sta
   await expect(page.getByRole('progressbar')).toHaveCount(0);
   await expect(page.getByTestId('plan-free')).toContainText('£0');
   await expect(page.getByTestId('plan-free')).toContainText('You are on Free');
-  await expect(page.getByTestId('plan-plus')).toContainText('£3.99');
+  await expect(page.getByTestId('plan-plus')).toContainText('£20');
   await expect(page.getByTestId('plan-plus')).toContainText('One payment, no subscription');
 
   await nav(page).getByRole('link', { name: 'AI access' }).click();

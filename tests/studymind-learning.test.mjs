@@ -127,12 +127,12 @@ test('parseEntitlements normalises the allowance API and never invents data', ()
 test('plans presentation matches the agreed pricing; the only purchase path is the server-side Checkout route', () => {
   const plans = read('src/lib/plans.ts');
   assert.match(plans, /chats: 10, quizzes: 2, flashcards: 2, summaries: 1/);
-  assert.match(plans, /£3\.99/); assert.match(plans, /for 28 days/);
+  assert.match(plans, /£20'/); assert.match(plans, /for 28 days/);
   assert.match(plans, /chats: 200, quizzes: 30, flashcards: 30, summaries: 15/);
   const page = read('src/app/my-learning/plans/page.tsx');
   assert.match(page, /Pricing preview/, 'the preview wording stays whenever the backend reports checkout as unavailable');
   assert.match(page, /Coming soon — purchases are not available yet\./);
-  assert.match(page, /Get Plus — £3\.99/);
+  assert.match(page, /Get Plus — £20'/);
   assert.doesNotMatch(page, /from 'stripe'|STRIPE_|prisma|stripe\.com|sk_(test|live)|pk_(test|live)/i, 'the browser page never touches Stripe or secrets');
   const writes = [...page.matchAll(/fetch\(([^)]*)\)/g)].map((m) => m[1]).filter((c) => /POST/.test(c));
   assert.equal(writes.length, 1, 'exactly one write from the page');
