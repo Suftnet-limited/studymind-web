@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { isWideRoute } from '@/lib/wide-route';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, CreditCard, GraduationCap, Home, Layers, LayoutGrid, LogOut, Sparkles, User } from 'lucide-react';
+import { HelpDrawer } from '@/components/layout/help-drawer';
 import { BrandMark } from '@/components/brand-mark';
 import { studyMindIdentityService } from '@/services/studymind-identity.service';
 import { initialsOf } from '@/lib/initials';
@@ -14,8 +15,8 @@ type NavItem = { href: string; label: string; icon: ReactNode; active: boolean }
 
 function Logo() {
   return <Link href="/" aria-label="Ciquis home" className="flex shrink-0 items-center rounded-lg text-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2">
-    {/* Below 350px the wordmark is dropped (the link keeps its accessible name): with the nav icons and account button it would push the page wider than the screen. */}
-    <BrandMark className="text-xl sm:text-2xl" wordmarkClassName="hidden min-[350px]:inline" />
+    {/* Below 375px the wordmark is dropped (the link keeps its accessible name): with the navigation and account controls it would push the page wider than the screen. */}
+    <BrandMark className="text-xl sm:text-2xl" wordmarkClassName="hidden min-[375px]:inline" />
   </Link>;
 }
 
@@ -23,7 +24,7 @@ function Logo() {
 function NavPills({ label, items, onNavigate }: { label: string; items: NavItem[]; onNavigate?: (href: string) => void }) {
   return <nav aria-label={label} className="flex items-center gap-1">
     {items.map(i => <Link key={i.href} href={i.href} aria-current={i.active ? 'page' : undefined} onClick={() => onNavigate?.(i.href)}
-      className={cn('inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 md:px-3.5',
+      className={cn('inline-flex items-center gap-2 rounded-xl px-1.5 py-2.5 text-[15px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 sm:px-3 md:px-3.5',
         i.active ? 'bg-violet-100 text-violet-700' : 'text-zinc-700 hover:bg-zinc-100 hover:text-violet-700')}>
       <span aria-hidden className="shrink-0">{i.icon}</span><span className="sr-only md:not-sr-only">{i.label}</span>
     </Link>)}
@@ -31,7 +32,7 @@ function NavPills({ label, items, onNavigate }: { label: string; items: NavItem[
 }
 
 /** Avatar with initials and a chevron that opens a small account menu. */
-function AccountMenu({ name, children }: { name: string; children: ReactNode }) {
+function AccountMenu({ name, isGcse = false, children }: { name: string; isGcse?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -44,17 +45,20 @@ function AccountMenu({ name, children }: { name: string; children: ReactNode }) 
     return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', key); };
   }, [open]);
   const initials = initialsOf(name);
-  return <div ref={box} className="relative ml-auto">
-    <button ref={trigger} type="button" aria-label="Account menu" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}
-      className="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-2 transition hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">
-      <span aria-hidden className="flex size-10 items-center justify-center rounded-full bg-violet-600 text-sm! font-bold! text-white">{initials || <User className="size-5" />}</span>
-      <ChevronDown aria-hidden className={cn('size-4 text-zinc-500 transition-transform', open && 'rotate-180')} />
-    </button>
-    {open && <div role="menu" aria-label="Account" className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-zinc-200 bg-white p-2 shadow-[0_18px_50px_rgba(76,29,149,0.12)]">
-      <div className="px-3 py-2"><p className="truncate text-sm font-bold text-[#111034]">{name || 'Your account'}</p><p className="text-xs text-zinc-500">Signed in</p></div>
-      <div className="my-1 h-px bg-zinc-100" />
-      {children}
-    </div>}
+  return <div className="ml-auto flex shrink-0 items-center gap-1">
+    <HelpDrawer isGcse={isGcse} />
+    <div ref={box} className="relative">
+      <button ref={trigger} type="button" aria-label="Account menu" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}
+        className="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-2 transition hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">
+        <span aria-hidden className="flex size-10 items-center justify-center rounded-full bg-violet-600 text-sm! font-bold! text-white">{initials || <User className="size-5" />}</span>
+        <ChevronDown aria-hidden className={cn('size-4 text-zinc-500 transition-transform', open && 'rotate-180')} />
+      </button>
+      {open && <div role="menu" aria-label="Account" className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-zinc-200 bg-white p-2 shadow-[0_18px_50px_rgba(76,29,149,0.12)]">
+        <div className="px-3 py-2"><p className="truncate text-sm font-bold text-[#111034]">{name || 'Your account'}</p><p className="text-xs text-zinc-500">Signed in</p></div>
+        <div className="my-1 h-px bg-zinc-100" />
+        {children}
+      </div>}
+    </div>
   </div>;
 }
 const menuItem = 'flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm! font-semibold! text-zinc-700 transition hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none';
@@ -70,13 +74,19 @@ export function SiteHeader({ legacyUser, initialSignedIn }: { legacyUser: Legacy
   const pathname = usePathname();
   const [signedIn, setSignedIn] = useState(initialSignedIn);
   const [name, setName] = useState('');
+  const [isGcse, setIsGcse] = useState(false);
   useEffect(() => {
     let cancelled = false;
     const refresh = () => {
       fetch('/api/studymind/auth/status', { credentials: 'same-origin', cache: 'no-store' })
         .then((r) => r.json())
         // authenticated: null means the backend is unavailable - keep what the user sees rather than flipping to "signed out"
-        .then((d) => { if (cancelled || typeof d?.authenticated !== 'boolean') return; setSignedIn(d.authenticated); setName(d.authenticated && typeof d.name === 'string' ? d.name : ''); })
+        .then((d) => {
+          if (cancelled || typeof d?.authenticated !== 'boolean') return;
+          setSignedIn(d.authenticated);
+          setName(d.authenticated && typeof d.name === 'string' ? d.name : '');
+          setIsGcse(d.authenticated && d.isGcse === true);
+        })
         .catch(() => { /* keep the server hint */ });
     };
     refresh();
@@ -107,7 +117,7 @@ export function SiteHeader({ legacyUser, initialSignedIn }: { legacyUser: Legacy
     ];
     body = <>
       <NavPills label="Learning navigation" items={items} />
-      <AccountMenu name={name}>
+      <AccountMenu name={name} isGcse={isGcse}>
         <button type="button" role="menuitem" className={menuItem} onClick={async () => { try { await studyMindIdentityService.logout(); } catch { /* the cookies are cleared server-side either way */ } window.location.assign('/my-learning'); }}>
           <LogOut className="size-4" aria-hidden /> Sign out
         </button>
@@ -122,7 +132,7 @@ export function SiteHeader({ legacyUser, initialSignedIn }: { legacyUser: Legacy
     </nav>;
   }
   return <header className="border-b border-zinc-200/70 bg-white">
-    <div className={cn('mx-auto flex h-[72px] items-center gap-2 px-5 sm:gap-3', isWideRoute(pathname) ? 'max-w-[88rem]' : 'max-w-6xl')}>
+    <div className={cn('mx-auto flex h-[72px] items-center gap-2 px-3 sm:gap-3 sm:px-5', isWideRoute(pathname) ? 'max-w-[88rem]' : 'max-w-6xl')}>
       <Logo />
       {(legacyUser || signedIn) && <span aria-hidden className="mx-1 hidden h-8 w-px bg-zinc-200 sm:block" />}
       {body}
