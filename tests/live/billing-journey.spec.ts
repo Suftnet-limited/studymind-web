@@ -62,6 +62,7 @@ test.beforeEach(async () => { await control('/__reset', undefined, 'DELETE'); })
 test('free user buys StudyMind Plus: checkout, signed webhook, 28-day entitlement, Plus allowances, survives reload and sign-in', async ({ page, context }) => {
   const me = await newStudent(page);
   await openPlans(page);
+  // test_mode=true (Stripe test key) shows this banner. With a live key (test_mode=false) the banner is hidden.
   await expect(page.getByRole('note')).toContainText('Test payments only');
   await expect(page.getByTestId('plan-free')).toContainText('Free');
   await expectAllowance(page, 'AI chats', 'aria-valuenow', '10');

@@ -31,6 +31,7 @@ export default function PlansPage() {
   const data = entitlements.data?.available ? entitlements.data : null;
   const currentPlan = data ? data.plan : null;
   const purchaseAvailable = data?.purchase_available === true;
+  const testMode = data?.test_mode === true;   // Stripe test key: the only case where the "test payments" banner is true
   const signedOut = entitlements.error instanceof ApiError && entitlements.error.status === 401;
 
   // Coming back from Stripe: ?checkout=success|cancelled. Payment is only ever confirmed by the webhook, so we watch the
@@ -68,7 +69,7 @@ export default function PlansPage() {
     {returned === 'success' && currentPlan !== 'plus' && confirming && <p role="status" data-testid="checkout-confirming" className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-sm text-violet-900">Confirming your payment… this usually takes a few seconds. Please keep this page open.</p>}
     {returned === 'success' && currentPlan !== 'plus' && timedOut && <p role="status" data-testid="checkout-timeout" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">We have not received confirmation of your payment yet. It can take a minute: refresh this page shortly. You will not be charged twice, and access is only added once the payment is confirmed.</p>}
 
-    {purchaseAvailable
+    {purchaseAvailable && !testMode ? null : purchaseAvailable
       ? <div role="note" className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:p-5">
           <Info className="mt-0.5 size-5 shrink-0" aria-hidden />
           <p><strong>Test payments only.</strong> Ciquis is not live. Checkout uses Stripe&apos;s test mode: pay with the test card 4242 4242 4242 4242 (any future expiry, any CVC). No real money is taken.</p>

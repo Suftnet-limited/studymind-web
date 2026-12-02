@@ -105,8 +105,8 @@ export function parseEntitlements(data) {
   const expires = typeof data.expires_at === 'string' && !Number.isNaN(Date.parse(data.expires_at)) ? data.expires_at : null;
   // `enforcement_enabled` tells the UI whether the AI backend is actually limiting usage yet.
   const enforcement = typeof data.enforcement_enabled === 'boolean' ? data.enforcement_enabled : null;
-  // `purchase_available` is the backend's own answer to "can a purchase be started right now" (billing configured, test mode).
-  return { plan, expires_at: expires, allowances, enforcement_enabled: enforcement, purchase_available: data.purchase_available === true };
+  // `purchase_available` is the backend's own answer to "can a purchase be started right now" (billing configured). `test_mode` is true only for checkout on a Stripe test key; missing means false, so a live or older backend never shows test-payment wording.
+  return { plan, expires_at: expires, allowances, enforcement_enabled: enforcement, purchase_available: data.purchase_available === true, test_mode: data.test_mode === true };
 }
 
 /**

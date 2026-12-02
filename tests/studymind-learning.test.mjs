@@ -150,6 +150,9 @@ test('parseEntitlements reports checkout availability only when the backend says
   assert.equal(parseEntitlements(real).purchase_available, false);
   assert.equal(parseEntitlements({ ...real, purchase_available: true }).purchase_available, true);
   assert.equal(parseEntitlements({ ...real, purchase_available: 'true' }).purchase_available, false);
+  assert.equal(parseEntitlements(real).test_mode, false, 'missing test_mode means false: live or older backends never show test-payment wording');
+  assert.equal(parseEntitlements({ ...real, test_mode: true }).test_mode, true);
+  assert.equal(parseEntitlements({ ...real, test_mode: 'true' }).test_mode, false);
 });
 
 test('parseEntitlements keeps the backend enforcement flag and the real backend response shape', () => {
