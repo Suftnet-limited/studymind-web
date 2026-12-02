@@ -35,6 +35,13 @@ function RegisterForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('student');
+  const [examBoard, setExamBoard] = useState<string | null>(null);
+
+  const EXAM_BOARDS = [
+    { value: 'aqa', label: 'AQA' },
+    { value: 'edexcel', label: 'Edexcel' },
+    { value: 'ocr', label: 'OCR' },
+  ];
   useEffect(() => {
     fetch('/api/studymind/auth/config').then(r => r.json()).then(c => {
       let list = ['student', 'lecturer'];
@@ -52,13 +59,18 @@ function RegisterForm() {
   }, []);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError('');
+    if (role === GCSE_ROLE_VALUE && !examBoard) {
+      setError('Please select your exam board before continuing.'); setBusy(false); return;
+    }
     try {
       const recaptchaToken = await getRecaptchaToken(executeRecaptcha, 'register');
       const response = await fetch('/api/studymind/auth/register', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email, full_name: fullName, password, recaptchaToken,
-          ...(role === GCSE_ROLE_VALUE ? { role: 'student', learning_profile: GCSE_ROLE_VALUE } : { role }),
+          ...(role === GCSE_ROLE_VALUE
+            ? { role: 'student', learning_profile: GCSE_ROLE_VALUE, exam_board: examBoard }
+            : { role }),
         }),
       });
       const result = await response.json();
@@ -82,7 +94,7 @@ function RegisterForm() {
         <div>
           <label htmlFor="account-type" className="mb-1.5 block text-xs font-semibold text-slate-700">Account type</label>
           <div className="relative">
-            <select id="account-type" name="role" value={role} onChange={e => setRole(e.target.value)}
+            <select id="account-type" name="role" value={role} onChange={e => { setRole(e.target.value); setExamBoard(null); }}
               className="h-12 w-full appearance-none rounded-xl border border-zinc-200 bg-white px-3.5 pr-10 text-sm text-slate-900 outline-none transition-all duration-200 hover:border-zinc-300 focus:border-violet-400 focus:ring-2 focus:ring-violet-100">
               {roles.map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
             </select>
@@ -90,6 +102,29 @@ function RegisterForm() {
           </div>
           <p className="mt-1.5 text-xs text-slate-400">{ROLE_HELP[role]}</p>
         </div>
+        {role === GCSE_ROLE_VALUE && (
+          <div>
+            <p className="mb-2 text-xs font-semibold text-slate-700">Exam board <span className="text-red-500" aria-hidden>*</span></p>
+            <div className="flex gap-2" role="group" aria-label="Exam board">
+              {EXAM_BOARDS.map(({ value, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setExamBoard(value)}
+                  aria-pressed={examBoard === value}
+                  className={[
+                    'flex-1 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1',
+                    examBoard === value
+                      ? 'border-violet-600 bg-violet-600 text-white shadow-sm'
+                      : 'border-zinc-200 bg-white text-slate-700 hover:border-violet-300 hover:text-violet-700',
+                  ].join(' ')}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
       <AuthSubmit busy={busy} busyText="Creating account…">Create account</AuthSubmit>
     </form>

@@ -20,10 +20,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid registration details' }, { status: 400 });
   const profile = parseRegistrationProfile(input.learning_profile, role, email);
   if (!profile.ok) return NextResponse.json({ error: profile.error }, { status: profile.status });
+  const VALID_EXAM_BOARDS = ['aqa', 'edexcel', 'ocr'];
+  const rawExamBoard = typeof input.exam_board === 'string' ? input.exam_board.trim().toLowerCase() : null;
+  const exam_board = rawExamBoard && VALID_EXAM_BOARDS.includes(rawExamBoard) ? rawExamBoard : null;
   try {
     const upstream = await aiIdentityRequest('/api/auth/register', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, full_name, password, role, ...(profile.learning_profile ? { learning_profile: profile.learning_profile } : {}) }),
+      body: JSON.stringify({
+        email, full_name, password, role,
+        ...(profile.learning_profile ? { learning_profile: profile.learning_profile } : {}),
+        ...(exam_board ? { exam_board } : {}),
+      }),
     });
     if (!upstream.ok) {
       const data = await upstream.json().catch(() => ({}));
