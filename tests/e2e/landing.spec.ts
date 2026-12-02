@@ -58,8 +58,16 @@ test('keyboard: both calls to action are reachable and show a focus indicator', 
   await primary.focus();
   await expect(primary).toBeFocused();
   expect(await primary.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
+  // The closing section pairs the two calls to action; "See how it works" now lives there, not in the hero (which has the app-store badges).
+  const closing = page.getByRole('link', { name: 'Get started free' }).last();
+  const indicator = (el: typeof closing) => el.evaluate((e) => { const s = getComputedStyle(e); return s.outlineStyle !== 'none' || s.boxShadow !== 'none'; });
+  await closing.focus();
+  await expect(closing).toBeFocused();
+  expect(await indicator(closing), 'a visible focus indicator on the closing call to action').toBe(true);
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'See how it works' }).first()).toBeFocused();
+  const secondary = page.getByRole('link', { name: 'See how it works' }).first();
+  await expect(secondary).toBeFocused();
+  expect(await indicator(secondary), 'a visible focus indicator on the secondary call to action').toBe(true);
 });
 
 for (const [width, height] of [[320, 700], [360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900]] as const) {

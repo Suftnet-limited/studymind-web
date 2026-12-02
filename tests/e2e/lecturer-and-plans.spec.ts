@@ -18,7 +18,7 @@ test('lecturer: creates a class, copies the Course ID, and cannot join', async (
   await page.getByRole('region', { name: /My modules/ }).getByRole('link', { name: /Physics 201/ }).click();
 
   const courseId = await page.getByTestId('course-id').innerText();
-  expect(courseId).toMatch(/^[0-9a-f-]{36}$/);
+  expect(courseId).toMatch(/^(CIQ-[A-Z0-9]{4}|[0-9a-f-]{36})$/);          // class modules get a short CIQ-XXXX code; older ones have only their id
   await page.getByRole('button', { name: 'Copy Course ID' }).click();
   await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(courseId);

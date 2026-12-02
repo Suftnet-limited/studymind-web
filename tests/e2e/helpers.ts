@@ -23,7 +23,7 @@ export async function apiAccount(baseURL: string, tag: string, role: 'student' |
 export async function apiCreateClass(ctx: APIRequestContext, title: string) {
   const res = await ctx.post('/api/studymind/modules', { data: { title, access_type: 'class' } });
   expect(res.status(), await res.text()).toBe(201);
-  return (await res.json()) as { id: string; title: string };
+  return (await res.json()) as { id: string; title: string; course_code?: string | null };
 }
 
 export async function expectNoHorizontalScroll(page: Page) {
