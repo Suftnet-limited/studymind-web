@@ -2,26 +2,23 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   ArrowRight, BookOpen, Layers, MessageCircle, CheckCircle2,
-  Zap, Users, ShieldCheck, Smartphone, GraduationCap, FileText,
+  Zap, Users, ShieldCheck, Smartphone, GraduationCap,
 } from 'lucide-react';
 import { LandingHero } from '@/components/landing/landing-hero';
 
 export const metadata: Metadata = {
-  title: 'Ciquis — AI Study Companion for University Students',
+  title: { absolute: 'Ciquis — AI-Powered GCSE Revision & Study Assistant' },
   description:
-    'Ciquis turns your course materials into an AI tutor, quizzes, flashcards and smart summaries. Join your lecturer\'s module with a code and study smarter from day one.',
+    'Ciquis is an AI study platform for GCSE students and university learners. Get instant answers, AI-generated quizzes, flashcards and worked solutions for GCSE Maths and Chemistry (AQA). Free to start.',
   keywords: [
-    'AI study app', 'AI tutor for students', 'university study tool',
-    'quiz generator from notes', 'flashcard maker', 'course summary AI',
-    'study companion app', 'student revision app', 'AI for university',
-    'lecture notes AI', 'smart summaries', 'exam preparation AI',
+    'GCSE revision', 'AI GCSE tutor', 'GCSE maths revision', 'GCSE chemistry revision',
+    'AQA GCSE', 'AI study assistant', 'GCSE Year 10 Year 11', 'online GCSE tutor UK',
   ],
   openGraph: {
     type: 'website',
-    title: 'Ciquis — AI Study Companion for University Students',
-    description:
-      'Turn your course materials into an AI tutor, quizzes and summaries. Join your module with a code — study smarter from day one.',
-    url: 'https://studymind-web.onrender.com',
+    title: 'Ciquis — AI-Powered GCSE Revision & Study Assistant',
+    description: 'AI-powered revision for GCSE Maths and Chemistry. Practice questions, worked solutions and an AI tutor — free to start.',
+    url: 'https://ciquis.com',
     siteName: 'Ciquis',
     images: [
       {
@@ -34,12 +31,12 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Ciquis — AI Study Companion for University Students',
-    description: 'Turn your course materials into an AI tutor, quizzes and summaries.',
+    title: 'Ciquis — AI GCSE Revision',
+    description: 'AI-powered GCSE revision for Maths and Chemistry. Free to start.',
     images: ['/landing/og-image.png'],
   },
   alternates: {
-    canonical: 'https://studymind-web.onrender.com',
+    canonical: 'https://ciquis.com',
   },
 };
 
@@ -66,11 +63,11 @@ const FEATURES = [
       'Get clear, structured summaries of a document, a week\'s content, or an entire module — ready to read and revise from.',
   },
   {
-    Icon: FileText,
-    title: 'AI Writing Assistant',
+    Icon: GraduationCap,
+    title: 'GCSE Revision',
     color: { bg: 'bg-amber-50', icon: 'text-amber-600', border: 'border-amber-100', hover: 'hover:border-amber-200' },
     description:
-      'Draft essays, structure arguments and improve your writing with an AI that understands academic style and your course context.',
+      'Ready-made Maths and Chemistry modules built for AQA GCSE. AI-powered practice questions, worked solutions and instant answers — designed for Year 10 and 11 students.',
   },
   {
     Icon: Zap,
